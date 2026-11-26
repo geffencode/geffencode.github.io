@@ -3,34 +3,59 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#141713">
-  <title>Expediente de despedida</title>
+  <meta name="theme-color" content="#0b1111">
+  <title>Acceso al expediente</title>
   <style>
-    :root { color-scheme: dark; font-family: ui-monospace, Consolas, monospace; }
-    body {
-      margin: 0;
-      min-height: 100svh;
-      display: grid;
-      place-items: center;
-      background: #141713;
-      color: #f4eed9;
-    }
-    main {
-      box-sizing: border-box;
-      width: min(calc(100% - 2rem), 34rem);
-      padding: clamp(1.5rem, 6vw, 3rem);
-      border: 1px solid #a4ab89;
-    }
-    h1 { margin: 0 0 1rem; font-size: clamp(2rem, 8vw, 3.25rem); line-height: 1; }
-    p { margin: 0; line-height: 1.55; }
-    .status { margin-top: 1.75rem; color: #c7dc9d; }
+    :root { color-scheme: dark; font-family: "Courier New", monospace; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #0b1111; color: #e8eee6; }
+    main { width: min(100%, 420px); border: 1px solid #45675e; padding: clamp(24px, 7vw, 40px); background: #101b19; box-shadow: 0 0 60px #53d9a313; }
+    .logo { height: 108px; display: grid; place-items: center; border: 1px dashed #52756b; color: #9bb6aa; font-size: 13px; letter-spacing: .16em; text-align: center; }
+    .eyebrow { margin: 32px 0 12px; color: #88d4a9; font-size: 12px; letter-spacing: .2em; }
+    h1 { margin: 0 0 14px; font-size: clamp(27px, 8vw, 38px); line-height: 1.08; text-transform: uppercase; }
+    p { line-height: 1.5; }
+    .intro { color: #b7c9bf; font-size: 14px; }
+    form { margin-top: 32px; }
+    label { display: block; margin-bottom: 10px; color: #a5c7b4; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+    input { width: 100%; min-height: 52px; border: 1px solid #6b9c81; border-radius: 0; padding: 13px; background: #09110f; color: #f0f8ef; font: inherit; font-size: 16px; }
+    input:focus { outline: 2px solid #b5e3a7; outline-offset: 2px; }
+    button { width: 100%; min-height: 52px; margin-top: 14px; border: 0; background: #b5e3a7; color: #0b1710; font: bold 14px "Courier New", monospace; letter-spacing: .12em; cursor: pointer; }
+    button:hover { background: #d2f4c6; }
+    #message { min-height: 24px; margin: 18px 0 0; color: #ffb7a9; font-size: 13px; }
+    #message.success { color: #b5e3a7; }
+    #unlocked { display: none; margin-top: 22px; padding-top: 22px; border-top: 1px solid #45675e; color: #d5e8d4; }
+    #unlocked.visible { display: block; }
   </style>
 </head>
 <body>
   <main>
-    <h1>Expediente de despedida</h1>
-    <p>La misión está en preparación.</p>
-    <p class="status">QR verificado · Página de prueba</p>
+    <div class="logo" aria-label="Espacio reservado para el logo">LOGO DEL EXPEDIENTE</div>
+    <p class="eyebrow">ACCESO RESTRINGIDO / 001</p>
+    <h1>For Kojima fans eyes only</h1>
+    <p class="intro">Introduce la clave para conectarte al expediente.</p>
+    <form id="access-form">
+      <label for="access-code">Clave de acceso</label>
+      <input id="access-code" name="access-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <button type="submit">CONECTAR</button>
+    </form>
+    <p id="message" role="status" aria-live="polite"></p>
+    <section id="unlocked" aria-label="Expediente desbloqueado">
+      <strong>CONEXIÓN ESTABLECIDA</strong>
+      <p>Expediente desbloqueado. La siguiente fase está en preparación.</p>
+    </section>
   </main>
+  <script>
+    const form = document.querySelector("#access-form");
+    const input = document.querySelector("#access-code");
+    const message = document.querySelector("#message");
+    const unlocked = document.querySelector("#unlocked");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const valid = /^kojima\d{2}$/i.test(input.value.trim());
+      message.textContent = valid ? "Identidad confirmada." : "Clave incorrecta. Pista: Kojima y dos dígitos.";
+      message.classList.toggle("success", valid);
+      unlocked.classList.toggle("visible", valid);
+    });
+  </script>
 </body>
 </html>
