@@ -25,6 +25,13 @@
     #message.success { color: #b5e3a7; }
     #unlocked { display: none; margin-top: 22px; padding-top: 22px; border-top: 1px solid #45675e; color: #d5e8d4; }
     #unlocked.visible { display: block; }
+    @media (max-width: 600px) {
+      body { display: block; padding: 0; background: #101b19; }
+      main { width: 100%; max-width: none; min-height: 100svh; padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); border: 0; box-shadow: none; }
+      .logo { width: min(72vw, 280px); }
+      .eyebrow { margin-top: 24px; }
+      form { margin-top: 24px; }
+    }
   </style>
 </head>
 <body>
