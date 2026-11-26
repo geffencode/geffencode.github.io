@@ -6,7 +6,8 @@
   <meta name="theme-color" content="#050505">
   <title>Acceso al expediente</title>
   <style>
-    :root { color-scheme: dark; font-family: "Courier New", monospace; }
+    @font-face { font-family: Geom; src: url("assets/fonts/geom.ttf") format("truetype"); font-style: normal; font-weight: 300 900; font-display: swap; }
+    :root { color-scheme: dark; font-family: Geom, Arial, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #050505; color: #fff; }
     main { width: min(100%, 420px); border: 1px solid #666; padding: clamp(24px, 7vw, 40px); background: #111; }
@@ -19,7 +20,7 @@
     label { display: block; margin-bottom: 10px; color: #ddd; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
     input { width: 100%; min-height: 52px; border: 1px solid #777; border-radius: 0; padding: 13px; background: #050505; color: #fff; font: inherit; font-size: 16px; }
     input:focus { outline: 2px solid #fff; outline-offset: 2px; }
-    button { width: 100%; min-height: 52px; margin-top: 14px; border: 0; background: #fff; color: #050505; font: bold 14px "Courier New", monospace; letter-spacing: .12em; cursor: pointer; }
+    button { width: 100%; min-height: 52px; margin-top: 14px; border: 0; background: #fff; color: #050505; font: 700 14px Geom, Arial, sans-serif; letter-spacing: .12em; cursor: pointer; }
     button:hover { background: #ddd; }
     #message { min-height: 24px; margin: 18px 0 0; color: #ff7a7a; font-size: 13px; }
     #message.success { color: #82e0a2; }
