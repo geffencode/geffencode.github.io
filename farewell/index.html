@@ -10,7 +10,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #0b1111; color: #e8eee6; }
     main { width: min(100%, 420px); border: 1px solid #45675e; padding: clamp(24px, 7vw, 40px); background: #101b19; box-shadow: 0 0 60px #53d9a313; }
-    .logo { height: 108px; display: grid; place-items: center; border: 1px dashed #52756b; color: #9bb6aa; font-size: 13px; letter-spacing: .16em; text-align: center; }
+    .logo { display: block; width: min(100%, 220px); height: auto; margin: 0 auto; }
     .eyebrow { margin: 32px 0 12px; color: #88d4a9; font-size: 12px; letter-spacing: .2em; }
     h1 { margin: 0 0 14px; font-size: clamp(27px, 8vw, 38px); line-height: 1.08; text-transform: uppercase; }
     p { line-height: 1.5; }
@@ -29,7 +29,7 @@
 </head>
 <body>
   <main>
-    <div class="logo" aria-label="Espacio reservado para el logo">LOGO DEL EXPEDIENTE</div>
+    <img class="logo" src="assets/logo.png" alt="Sello del Departamento de Futuros, Federal Bureau of Kojima">
     <p class="eyebrow">ACCESO RESTRINGIDO / 001</p>
     <h1>For Kojima fans eyes only</h1>
     <p class="intro">Introduce la clave para conectarte al expediente.</p>
