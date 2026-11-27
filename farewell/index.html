@@ -78,7 +78,7 @@
     .notification-count { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 2px 5px; border-radius: 12px; background: #bd2739; color: #fff; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
     .score { padding: 12px; border: 1px solid var(--chat-border); border-radius: 12px; background: var(--chat-panel); color: var(--chat-text-muted); font-size: 13px; }
     .score output { display: block; color: #fff; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .chat-log { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; padding: 4px 2px; }
+    .chat-log { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior-y: none; scrollbar-width: none; padding: 4px 2px; }
     .chat-log::-webkit-scrollbar { display: none; }
     .chat-message { flex: none; align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 12px 3px; background: var(--chat-panel); overflow-wrap: anywhere; font-size: 14px; animation: enter .2s ease-out both; }
     .chat-message.outgoing { align-self: flex-end; border-radius: 12px 12px 3px 12px; background: #373151; }
@@ -251,12 +251,25 @@
     @keyframes fade-points { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%); opacity: 0; } }
     @media (max-width: 600px) {
       body { display: block; padding: 0; background: #111; }
+      html:has(.game-placeholder.visible), body:has(.game-placeholder.visible) {
+        height: 100%;
+        min-height: 0;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
       main { width: 100%; max-width: none; min-height: 100svh; padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); border: 0; box-shadow: none; }
       .logo { width: min(72vw, 280px); }
       .eyebrow { margin-top: 24px; }
       form { margin-top: 24px; }
       .hub, .game-placeholder { width: 100%; min-height: 100svh; padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
       .game-placeholder { height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+      .game-placeholder.visible {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        padding-bottom: max(8px, env(safe-area-inset-bottom));
+        animation-name: unlock-content-in;
+      }
       .game-placeholder .chat-form { margin: 0; }
       .document-view:not([hidden]) { min-height: 100svh; }
       .hub-card { width: min(100%, 38svh, 300px); }
@@ -592,8 +605,10 @@
       shop.close();
 
       addChatMessage("mira yo me piro", false);
+      playTapSound();
       await new Promise((resolve) => setTimeout(resolve, 2000));
       addChatMessage("plin", false);
+      playTapSound();
       gameAvatar.classList.add("offline");
       document.querySelector("#oliver-status").textContent = "desconectado";
       await new Promise((resolve) => setTimeout(resolve, 700));
@@ -619,6 +634,7 @@
         }
         await new Promise((resolve) => setTimeout(resolve, 350));
         addChatMessage(finalMessage, true);
+        playTapSound();
         chatInput.value = "";
         chatInput.scrollLeft = 0;
       }
@@ -962,11 +978,11 @@
       documentPlay.hidden = true;
       documentVideo.hidden = false;
       documentStatus.hidden = true;
-      if (!documentVideo.hasAttribute("src")) documentVideo.src = "../videos/document-preview.mp4";
+      if (!documentVideo.hasAttribute("src")) documentVideo.src = "video.mp4";
       documentVideo.play().catch(() => {});
     });
     documentVideo.addEventListener("error", () => {
-      documentStatus.textContent = "El vídeo provisional no está disponible.";
+      documentStatus.textContent = "No se pudo cargar el vídeo.";
       documentStatus.hidden = false;
     });
     documentBack.addEventListener("click", () => {
