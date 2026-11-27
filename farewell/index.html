@@ -11,6 +11,16 @@
     :root { color-scheme: dark; font-family: Geom, Arial, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 24px; background: #050505; color: #fff; }
+    .site-loading { display: none; }
+    .js .site-loading:not([hidden]) {
+      position: fixed; inset: 0; z-index: 20; display: grid; place-content: center;
+      justify-items: center; gap: 14px; background: #050505; color: #ddd;
+    }
+    .loading-ring {
+      width: 28px; height: 28px; border: 2px solid #444; border-top-color: #fff;
+      border-radius: 50%; animation: loading-spin .75s linear infinite;
+    }
+    @keyframes loading-spin { to { transform: rotate(360deg); } }
     main { width: min(100%, 420px); border: 1px solid #666; padding: clamp(24px, 7vw, 40px); background: #111; }
     .logo { display: block; width: min(100%, 220px); height: auto; margin: 0 auto; }
     .eyebrow { margin: 32px 0 12px; color: #ddd; font-size: 12px; letter-spacing: .2em; }
@@ -33,12 +43,21 @@
     .hub-card { width: min(100%, 300px); aspect-ratio: 1; margin: 0; border: 2px solid #eee; background: #151515; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; cursor: pointer; }
     .hub-card strong { font-size: clamp(24px, 7vw, 36px); font-weight: 800; letter-spacing: .08em; }
     .hub-card span { font-size: 13px; letter-spacing: .18em; }
-    #document-card { padding: 14px; }
+    #document-card { width: min(100%, 46svh, 340px); aspect-ratio: auto; min-height: 0; gap: 4px; padding: 0; border: 0; background: transparent; color: #fff; }
+    .envelope-art { position: relative; display: block; width: 100%; aspect-ratio: 3 / 2; }
+    .envelope-art img { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .envelope-open { opacity: 0; }
+    .envelope-lock { position: absolute; inset: 9% 12% 10%; display: grid; place-items: center; border-radius: 5px; background: #080604b8; }
+    #document-card .envelope-lock span { color: #fff; font-size: clamp(14px, 5vw, 25px); font-weight: 800; letter-spacing: .14em; }
+    .document-unlocked .envelope-lock { display: none; }
+    .document-unlocked:not(:disabled) .envelope-art { animation: envelope-float 3s ease-in-out infinite; }
+    @keyframes envelope-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
     #open-game { width: min(100%, 34svh, 300px); aspect-ratio: auto; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; transition: transform .16s ease-out; }
     #open-game img { display: block; width: 100%; height: auto; border-radius: inherit; }
     #open-game:active { transform: scale(.98); }
     #open-game:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-    #document-card:not(.document-unlocked) span { color: #bdbdbd; line-height: 1.45; letter-spacing: normal; }
+    #document-card .document-card-label { color: #ddd; line-height: 1.45; letter-spacing: normal; }
+    #document-card:focus-visible { outline: 2px solid #f4d39c; outline-offset: 4px; }
     .hub-card:disabled { border-color: #555; color: #777; cursor: default; }
     .hub-card:disabled strong { font-size: 64px; }
     .hub-card:not(:disabled):hover, .hub-card:not(:disabled):focus-visible { background: #fff; color: #050505; }
@@ -147,6 +166,8 @@
     .unlock-card h2 { margin: 8px 0; font-size: clamp(22px, 6vw, 32px); overflow-wrap: anywhere; }
     .unlock-card p { margin: 8px 0; }
     .unlock-card .unlock-kind { color: #d9c7ff; font-weight: 800; }
+    .unlock-card .minion-portraits { justify-content: center; gap: 12px; margin-block: 12px; }
+    .unlock-card .minion-portrait { width: clamp(62px, 24vw, 96px); }
     .unlock-card .unlock-flavor { position: relative; color: #d4cde2; font-style: italic; }
     .unlock-flavor .flavor-layout { opacity: 0; }
     .unlock-flavor .flavor-typing { position: absolute; inset: 0; }
@@ -199,7 +220,7 @@
     .shop-item-copy { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
     .minion-portraits { position: relative; display: flex; flex: none; gap: 4px; }
     .minion-portrait { width: clamp(46px, 13vw, 62px); aspect-ratio: 1; border: 1px solid #6a618c; border-radius: 50%; background: #342d49 center / contain no-repeat; }
-    .minion-portrait.quadrant { background-image: url("assets/minion-portraits.png"); background-size: 200% 200%; }
+    .minion-portrait.quadrant { background-image: url("assets/minion-portraits.webp"); background-size: 200% 200%; }
     .secret-label { display: none; }
     [data-locked] .shop-item-copy, .shop article[data-locked] button { display: none; }
     [data-locked] .secret-label { display: block; color: var(--chat-text-muted); }
@@ -209,8 +230,6 @@
     .shop article.upgrade-item[data-locked] { display: none; }
     .shop .next-upgrade { border-style: dashed; color: var(--chat-text-muted); font-size: 14px; }
     .shop .next-upgrade[hidden] { display: none; }
-    .hub-card.document-unlocked { border-color: #9a8adf; color: #eee; }
-    .hub-card.document-unlocked strong { font-size: clamp(20px, 6vw, 30px); }
     .document-view:not([hidden]) {
       display: grid; grid-template-rows: auto 1fr; width: min(100%, 800px);
       min-height: min(650px, 100svh); padding: 20px; background: #060606; color: #fff;
@@ -247,17 +266,31 @@
       .shop[open], .shop [role="tabpanel"]:not([hidden]), .achievement div { animation: none; }
       .achievement button.notice-action, .unlock-card[open], .unlock-card[open] > :not([hidden]) { animation: none; }
       .shop-tabs button { transition: none; }
+      .document-unlocked:not(:disabled) .envelope-art { animation: none; }
+      .loading-ring { animation: none; }
     }
     @keyframes fade-points { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%); opacity: 0; } }
     @media (max-width: 600px) {
       body { display: block; padding: 0; background: #111; }
-      html:has(.game-placeholder.visible), body:has(.game-placeholder.visible) {
+      :is(html, body):has(#login:not([hidden]), .hub.visible, .game-placeholder.visible) {
         height: 100%;
         min-height: 0;
         overflow: hidden;
         overscroll-behavior: none;
       }
       main { width: 100%; max-width: none; min-height: 100svh; padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); border: 0; box-shadow: none; }
+      #login:not([hidden]), .hub.visible {
+        position: fixed;
+        inset: 0;
+        height: 100dvh;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior-y: none;
+        scrollbar-width: none;
+      }
+      #login::-webkit-scrollbar, .hub::-webkit-scrollbar { display: none; }
+      .hub.visible { animation-name: unlock-content-in; }
+      .hub-card { flex: none; }
       .logo { width: min(72vw, 280px); }
       .eyebrow { margin-top: 24px; }
       form { margin-top: 24px; }
@@ -277,8 +310,12 @@
   </style>
 </head>
 <body>
+  <div class="site-loading" id="site-loading" role="status">
+    <span class="loading-ring" aria-hidden="true"></span>
+    <span>Cargando expediente…</span>
+  </div>
   <main id="login">
-    <img class="logo" src="assets/logo-v2.png" alt="Sello del Departamento de Futuros, Federal Bureau of Kojima">
+    <img class="logo" src="assets/logo-v2.webp" fetchpriority="high" alt="Sello del Departamento de Futuros, Federal Bureau of Kojima">
     <p class="eyebrow access-copy">ACCESO RESTRINGIDO / 001</p>
     <h1 class="access-copy">For Kojima fans eyes only</h1>
     <p class="intro access-copy">Introduce la clave para conectarte al expediente.</p>
@@ -291,9 +328,16 @@
   </main>
   <section class="hub" id="hub" aria-label="Opciones del expediente" hidden>
     <button class="hub-card" id="open-game" type="button" aria-label="Jugar a Tocar las pelotas a Oliver">
-      <img src="assets/game-cover.webp" alt="" width="720" height="959">
+      <img src="assets/game-cover.webp" alt="" width="720" height="959" decoding="async">
     </button>
-    <button class="hub-card" id="document-card" type="button" disabled><strong aria-hidden="true">?</strong><span>Juega a «Tocar las pelotas a Oliver» para desbloquear el final secreto.</span></button>
+    <button class="hub-card" id="document-card" type="button" disabled>
+      <span class="envelope-art" aria-hidden="true">
+        <img class="envelope-closed" src="assets/envelope-closed.webp" alt="" width="720" height="480" decoding="async">
+        <img class="envelope-open" src="assets/envelope-open.webp" alt="" width="720" height="480" decoding="async">
+        <span class="envelope-lock"><span>BLOQUEADO</span></span>
+      </span>
+      <span class="document-card-label">Juega a «Tocar las pelotas a Oliver» para desbloquear el final secreto.</span>
+    </button>
   </section>
   <section class="document-view" id="document-view" aria-label="Documento clasificado" hidden>
     <button class="document-back" id="back-from-document" type="button">← Volver</button>
@@ -308,8 +352,8 @@
     <header class="game-header">
       <button class="header-icon" id="back-to-hub" type="button" aria-label="Volver al menú"><span class="back-arrow" aria-hidden="true"></span></button>
       <div class="game-avatar">
-        <img class="mouth-closed" src="assets/clicker-face.webp" alt="">
-        <img class="mouth-open" src="assets/clicker-face-speaking.png" alt="">
+        <img class="mouth-closed" src="assets/clicker-face-avatar.webp" alt="" decoding="async">
+        <img class="mouth-open" src="assets/clicker-face-speaking.webp" alt="" decoding="async">
       </div>
       <div><h2>Oliver</h2><p id="oliver-status">en una reunión</p></div>
       <button class="header-icon" id="open-shop" type="button" aria-label="Abrir tienda. 0 notificaciones" aria-haspopup="dialog">
@@ -341,6 +385,7 @@
   </dialog>
   <dialog class="unlock-card" id="unlock-card" aria-labelledby="unlock-name" aria-describedby="unlock-kind unlock-value">
     <p class="unlock-kind" id="unlock-kind"></p>
+    <div id="unlock-portraits" hidden></div>
     <h2 id="unlock-name"></h2>
     <p id="unlock-value"></p>
     <p class="unlock-flavor" id="unlock-flavor" hidden></p>
@@ -349,8 +394,8 @@
     </div>
   </dialog>
   <div class="feedback" id="feedback" aria-hidden="true">
-    <img id="denied-image" src="assets/access-denied.png" alt="">
-    <img id="granted-image" src="assets/access-granted.png" alt="">
+    <img id="denied-image" src="assets/access-denied.webp" alt="" decoding="async">
+    <img id="granted-image" src="assets/access-granted.webp" alt="" decoding="async">
   </div>
   <script>
     const form = document.querySelector("#access-form");
@@ -384,12 +429,12 @@
       { id: "week", category: "upgrades", cost: 250, tapBonus: 7, name: "const DAYS_IN_A_WEEK = 7", description: "+7 notificaciones por mensaje", flavor: "no vaya a ser que cambie el calendario" },
       { id: "ten", category: "upgrades", cost: 500, tapBonus: 10, name: "const TEN = 10", description: "+10 notificaciones por mensaje", flavor: "magic number y esas cosas" },
       { id: "minion-3", category: "minions", cost: 20, income: 2, name: "Joan", portraits: ["bottom left"], flavor: "*te adelanta a toda hostia*" },
-      { id: "carol", category: "minions", cost: 20, income: 2, name: "Carol", portraits: ["minion-carol.png"], flavor: "bueno, tampoco le queda mucho tampoco..." },
+      { id: "carol", category: "minions", cost: 20, income: 2, name: "Carol", portraits: ["minion-carol.webp"], flavor: "bueno, tampoco le queda mucho tampoco..." },
       { id: "minion-2", category: "minions", cost: 60, income: 2, name: "Edu", portraits: ["top right"], flavor: "siempre le lian a la hora de comer" },
-      { id: "test-minion", category: "minions", cost: 150, income: 6, name: "Perlaco", portraits: ["top left"], flavor: "ahora tiene un poco mas de poder" },
-      { id: "minion-4", category: "minions", cost: 350, income: 10, name: "Javi", portraits: ["bottom right"], flavor: "ahora está petado" },
-      { id: "minion-5", category: "minions", cost: 750, income: 0, name: "Juanan y Isma", portraits: ["minion-duo-a.png", "minion-duo-b.png"], flavor: "como son personas racializadas, oliver les ignora", requires: "minion-4" },
-      { id: "niqui", category: "minions", cost: 3500, income: 5000, name: "Niqui", portraits: ["minion-niqui.png"], flavor: "Bill Gates literal", requires: "minion-5", hidePreview: true },
+      { id: "test-minion", category: "minions", cost: 150, income: 6, name: "Perlaco", portraits: ["top left"], flavor: "ahora tiene un poco de poder" },
+      { id: "minion-4", category: "minions", cost: 350, income: 10, name: "Javi", portraits: ["bottom right"], flavor: "se fue jota y tuvo que ponerse petado" },
+      { id: "minion-5", category: "minions", cost: 750, income: 0, name: "Juanan y Isma", portraits: ["minion-duo-a.webp", "minion-duo-b.webp"], flavor: "como son personas racializadas, oliver les ignora", requires: "minion-4" },
+      { id: "niqui", category: "minions", cost: 3500, income: 5000, name: "Niqui", portraits: ["minion-niqui.webp"], flavor: "Bill Gates literal", requires: "minion-5", hidePreview: true },
       { id: "classified-document", category: "upgrades", cost: 100000, name: "Desbloquear documento clasificado", description: "Abre el último documento del expediente.", requires: "niqui" }
     ];
     const saveProgress = false;
@@ -428,6 +473,24 @@
       }));
     }
 
+    function createMinionPortraits(portraits) {
+      const row = document.createElement("div");
+      row.className = "minion-portraits";
+      row.setAttribute("aria-hidden", "true");
+      for (const portrait of portraits) {
+        const tile = document.createElement("span");
+        tile.className = "minion-portrait";
+        if (portrait.endsWith(".webp")) {
+          tile.style.backgroundImage = `url("assets/${portrait}")`;
+        } else {
+          tile.classList.add("quadrant");
+          tile.style.backgroundPosition = portrait;
+        }
+        row.append(tile);
+      }
+      return row;
+    }
+
     const shopItems = catalog.map(({ id, category, cost, name, description, portraits, income, requires, hidePreview }) => {
       const item = document.createElement("article");
       if (hidePreview) item.classList.add("hide-preview");
@@ -456,21 +519,7 @@
       if (portraits) {
         const summary = document.createElement("div");
         summary.className = "minion-summary";
-        const row = document.createElement("div");
-        row.className = "minion-portraits";
-        row.setAttribute("aria-hidden", "true");
-        portraits.forEach((portrait) => {
-          const tile = document.createElement("span");
-          tile.className = "minion-portrait";
-          if (portrait.endsWith(".png")) {
-            tile.style.backgroundImage = `url("assets/${portrait}")`;
-          } else {
-            tile.classList.add("quadrant");
-            tile.style.backgroundPosition = portrait;
-          }
-          row.append(tile);
-        });
-        summary.append(row, copy);
+        summary.append(createMinionPortraits(portraits), copy);
         if (requires) {
           const secret = document.createElement("strong");
           secret.className = "secret-label";
@@ -677,8 +726,7 @@
         const documentCard = document.querySelector("#document-card");
         documentCard.disabled = false;
         documentCard.classList.add("document-unlocked");
-        documentCard.querySelector("strong").textContent = "DOCUMENTO CLASIFICADO";
-        documentCard.querySelector("span").textContent = "ABRIR";
+        documentCard.querySelector(".document-card-label").textContent = "Abrir expediente";
       }
     }
 
@@ -723,14 +771,18 @@
     }
 
     function showPurchaseCard(id) {
-      const { name, description, income, flavor, category } = catalog.find((entry) => entry.id === id);
+      const { name, description, income, flavor, category, portraits } = catalog.find((entry) => entry.id === id);
       const title = category === "minions" ? "Secuaz contratado" : "Mejora comprada";
       const value = description ?? `+${income.toLocaleString("es-ES")} notificaciones cada 0,5 s`;
-      showUnlockCard(title, name, value, flavor);
+      showUnlockCard(title, name, value, flavor, portraits);
     }
 
-    function showUnlockCard(title, name, value, flavor) {
+    function showUnlockCard(title, name, value, flavor, portraits) {
       unlockCard.querySelector("#unlock-kind").textContent = title;
+      const portraitArea = unlockCard.querySelector("#unlock-portraits");
+      portraitArea.replaceChildren();
+      portraitArea.hidden = !portraits?.length;
+      if (!portraitArea.hidden) portraitArea.append(createMinionPortraits(portraits));
       renderItemTitle(unlockCard.querySelector("#unlock-name"), name);
       unlockCard.querySelector("#unlock-value").textContent = value;
       renderPurchaseFlavor(flavor);
@@ -907,7 +959,33 @@
       });
       setTimeout(() => form.classList.add("enter"), 500);
     }
-    showEntrance();
+    async function prepareLogin() {
+      const shopImagePaths = new Set(["assets/minion-portraits.webp"]);
+      for (const { portraits = [] } of catalog) {
+        for (const portrait of portraits) {
+          if (portrait.endsWith(".webp")) shopImagePaths.add(`assets/${portrait}`);
+        }
+      }
+      const images = [...document.images];
+      for (const path of shopImagePaths) {
+        const image = new Image();
+        image.src = path;
+        images.push(image);
+      }
+      const loading = Promise.allSettled([
+        ...images.map((image) => image.decode()),
+        document.fonts.load("400 16px Geom")
+      ]);
+      let deadline;
+      await Promise.race([
+        loading,
+        new Promise((resolve) => { deadline = setTimeout(resolve, 4000); })
+      ]);
+      clearTimeout(deadline);
+      document.querySelector("#site-loading").hidden = true;
+      showEntrance();
+    }
+    prepareLogin();
     document.querySelector("#open-game").addEventListener("click", () => {
       hub.hidden = true;
       hub.classList.remove("visible");
@@ -945,9 +1023,28 @@
     let creditAnimation;
 
     documentCard.addEventListener("click", async () => {
-      if (!owned.has("classified-document") || conversationState === "ending") return;
+      if (documentCard.disabled || !owned.has("classified-document") || conversationState === "ending") return;
+      documentCard.disabled = true;
+      documentVideo.preload = "auto";
+      if (!documentVideo.hasAttribute("src") || documentVideo.error) documentVideo.src = "video.mp4";
+      const envelopeAnimations = [];
+      if (!reducedMotion) {
+        const art = documentCard.querySelector(".envelope-art");
+        const motion = { duration: 520, easing: "ease-out", fill: "forwards" };
+        envelopeAnimations.push(
+          art.animate([{ transform: "scale(1)" }, { transform: "scale(.96)", offset: .18 }, { transform: "scale(1.06)" }], motion),
+          art.querySelector(".envelope-closed").animate([{ opacity: 1 }, { opacity: 0 }], motion),
+          art.querySelector(".envelope-open").animate([{ opacity: 0 }, { opacity: 1 }], motion)
+        );
+        await Promise.all(envelopeAnimations.map(({ finished }) => finished));
+        const fade = hub.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 280, fill: "forwards" });
+        envelopeAnimations.push(fade);
+        await fade.finished;
+      }
       hub.hidden = true;
       hub.classList.remove("visible");
+      envelopeAnimations.forEach((animation) => animation.cancel());
+      documentCard.disabled = false;
       documentView.hidden = false;
       documentPlay.hidden = true;
       documentVideo.hidden = true;
@@ -978,12 +1075,12 @@
       documentPlay.hidden = true;
       documentVideo.hidden = false;
       documentStatus.hidden = true;
-      if (!documentVideo.hasAttribute("src")) documentVideo.src = "video.mp4";
+      if (documentVideo.error) documentVideo.load();
       documentVideo.play().catch(() => {});
     });
     documentVideo.addEventListener("error", () => {
       documentStatus.textContent = "No se pudo cargar el vídeo.";
-      documentStatus.hidden = false;
+      documentStatus.hidden = documentVideo.hidden;
     });
     documentBack.addEventListener("click", () => {
       creditAnimation?.cancel();
