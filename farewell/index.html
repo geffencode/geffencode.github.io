@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#050505">
   <title>Acceso al expediente</title>
+  <script>document.documentElement.classList.add("js");</script>
   <style>
     @font-face { font-family: Geom; src: url("assets/fonts/geom.ttf") format("truetype"); font-style: normal; font-weight: 300 900; font-display: swap; }
     :root { color-scheme: dark; font-family: Geom, Arial, sans-serif; }
@@ -16,72 +17,987 @@
     h1 { margin: 0 0 14px; font-size: clamp(27px, 8vw, 38px); line-height: 1.08; text-transform: uppercase; }
     p { line-height: 1.5; }
     .intro { color: #c9c9c9; font-size: 14px; }
-    form { margin-top: 32px; }
+    form { margin-top: 32px; padding: 20px; border: 1px solid #555; background: #191919; }
     label { display: block; margin-bottom: 10px; color: #ddd; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
-    input { width: 100%; min-height: 52px; border: 1px solid #777; border-radius: 0; padding: 13px; background: #050505; color: #fff; font: inherit; font-size: 16px; }
+    input { width: 100%; min-height: 62px; border: 2px solid #999; border-radius: 0; padding: 16px; background: #050505; color: #fff; font: inherit; font-size: 18px; }
     input:focus { outline: 2px solid #fff; outline-offset: 2px; }
-    button { width: 100%; min-height: 52px; margin-top: 14px; border: 0; background: #fff; color: #050505; font: 700 14px Geom, Arial, sans-serif; letter-spacing: .12em; cursor: pointer; }
+    button { width: 100%; min-height: 60px; margin-top: 16px; border: 0; background: #fff; color: #050505; font: 800 16px Geom, Arial, sans-serif; letter-spacing: .12em; cursor: pointer; }
     button:hover { background: #ddd; }
     #message { min-height: 24px; margin: 18px 0 0; color: #ff7a7a; font-size: 13px; }
     #message.success { color: #82e0a2; }
-    #unlocked { display: none; margin-top: 22px; padding-top: 22px; border-top: 1px solid #777; color: #eee; }
-    #unlocked.visible { display: block; }
+    main.leaving { animation: leave .28s ease-in forwards; }
+    @keyframes leave { to { opacity: 0; transform: translateY(-8px); } }
+    .hub, .game-placeholder { display: none; width: min(100%, 420px); min-height: min(760px, 100svh); }
+    .hub.visible { display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: 24px; animation: enter .32s ease-out both; }
+    .game-placeholder.visible { display: grid; align-content: center; gap: 20px; animation: enter .32s ease-out both; }
+    .hub-card { width: min(100%, 300px); aspect-ratio: 1; margin: 0; border: 2px solid #eee; background: #151515; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; text-align: center; cursor: pointer; }
+    .hub-card strong { font-size: clamp(24px, 7vw, 36px); font-weight: 800; letter-spacing: .08em; }
+    .hub-card span { font-size: 13px; letter-spacing: .18em; }
+    #document-card { padding: 14px; }
+    #open-game { width: min(100%, 34svh, 300px); aspect-ratio: auto; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; transition: transform .16s ease-out; }
+    #open-game img { display: block; width: 100%; height: auto; border-radius: inherit; }
+    #open-game:active { transform: scale(.98); }
+    #open-game:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    #document-card:not(.document-unlocked) span { color: #bdbdbd; line-height: 1.45; letter-spacing: normal; }
+    .hub-card:disabled { border-color: #555; color: #777; cursor: default; }
+    .hub-card:disabled strong { font-size: 64px; }
+    .hub-card:not(:disabled):hover, .hub-card:not(:disabled):focus-visible { background: #fff; color: #050505; }
+    .game-placeholder, .shop {
+      --chat-panel: #24242a;
+      --chat-border: #3d3d48;
+      --chat-text-muted: #c1c0cd;
+      --chat-accent: #a49bff;
+      --chat-button: #5146b3;
+    }
+    .game-placeholder {
+      position: relative;
+      height: min(760px, calc(100dvh - 48px));
+      min-height: 0;
+      padding: 22px;
+      border: 1px solid var(--chat-border);
+      border-radius: 20px;
+      background: #1c1c21;
+    }
+    .game-placeholder.visible { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; gap: 12px; }
+    .game-header { display: flex; align-items: center; gap: 12px; padding: 0 0 16px; border-bottom: 1px solid var(--chat-border); }
+    .game-header img { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; background: #37334e; }
+    .game-avatar { position: relative; flex: none; }
+    .game-avatar img { display: block; }
+    .game-avatar::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 13px; height: 13px; border: 2px solid #1c1c21; border-radius: 50%; background: #ed525d; }
+    .game-avatar.offline::after { background: #888894; }
+    .game-header h2 { margin: 0; font-size: 21px; }
+    .game-header p { margin: 0; color: var(--chat-text-muted); font-size: 13px; }
+    .game-header .header-icon {
+      position: relative; display: grid; place-items: center; width: 44px; min-width: 44px; height: 44px;
+      min-height: 44px; margin: 0; padding: 0; border: 1px solid var(--chat-border); border-radius: 8px;
+      background: var(--chat-panel); color: #fff; font-size: 22px; cursor: pointer;
+    }
+    .back-arrow { position: relative; width: 16px; height: 2px; background: currentColor; }
+    .back-arrow::before { content: ""; position: absolute; left: 0; top: 50%; width: 8px; height: 8px; border: solid currentColor; border-width: 0 0 2px 2px; transform: translateY(-50%) rotate(45deg); }
+    #open-shop { margin-inline-start: auto; }
+    .notification-count { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 2px 5px; border-radius: 12px; background: #bd2739; color: #fff; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
+    .score { padding: 12px; border: 1px solid var(--chat-border); border-radius: 12px; background: var(--chat-panel); color: var(--chat-text-muted); font-size: 13px; }
+    .score output { display: block; color: #fff; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .chat-log { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; padding: 4px 2px; }
+    .chat-log::-webkit-scrollbar { display: none; }
+    .chat-message { flex: none; align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 12px 3px; background: var(--chat-panel); overflow-wrap: anywhere; font-size: 14px; animation: enter .2s ease-out both; }
+    .chat-message.outgoing { align-self: flex-end; border-radius: 12px 12px 3px 12px; background: #373151; }
+    .chat-message p { margin: 0; }
+    .chat-message small { color: var(--chat-text-muted); }
+    .chat-message time { display: block; margin-top: 4px; color: var(--chat-text-muted); font-size: 11px; text-align: right; }
+    .chat-ended { display: flex; flex: none; align-items: center; gap: 10px; margin: 10px 0; color: var(--chat-text-muted); font-size: 13px; text-align: center; }
+    .chat-ended::before, .chat-ended::after { content: ""; flex: 1; min-width: 10px; border-top: 1px solid var(--chat-border); }
+    .game-header .header-icon:disabled, .chat-form button:disabled { opacity: .55; cursor: default; }
+    .chat-form { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px; border: 1px solid var(--chat-border); border-radius: 10px; background: var(--chat-panel); }
+    .chat-form input { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 0; border-radius: 6px; background: #1c1c21; font-size: 16px; }
+    .chat-form button { width: auto; min-height: 44px; margin: 0; padding: 0 12px; border-radius: 6px; background: var(--chat-button); color: #fff; font-size: 14px; letter-spacing: normal; }
+    .game-avatar .mouth-open { position: absolute; inset: 0; opacity: 0; }
+    .game-avatar.speaking .mouth-open { animation: mouth-open .4s steps(1, end) infinite; }
+    .game-avatar.speaking .mouth-closed { animation: mouth-closed .4s steps(1, end) infinite; }
+    @keyframes mouth-open { 0% { opacity: 1; } 50%, 100% { opacity: 0; } }
+    @keyframes mouth-closed { 0% { opacity: 0; } 50%, 100% { opacity: 1; } }
+    .tap-points {
+      position: fixed; z-index: 5; pointer-events: none; color: #fff; font-size: 28px; font-weight: 900;
+      text-shadow: 0 2px 5px #000; -webkit-text-stroke: 1px #111;
+      animation: float-points .65s ease-out both;
+    }
+    @keyframes float-points {
+      from { transform: translate(-50%, -50%); opacity: 1; }
+      to { transform: translate(-50%, calc(-50% - 52px)); opacity: 0; }
+    }
+    .shop button {
+      margin: 0; border: 1px solid transparent; border-radius: 8px;
+      background: var(--chat-button); color: #fff; letter-spacing: normal;
+    }
+    .game-header button:hover, .shop button:not(:disabled):hover { filter: brightness(1.18); }
+    .shop #close-shop { border-color: var(--chat-border); background: var(--chat-panel); }
+    .game-header button:focus-visible, .shop button:focus-visible, .chat-form button:focus-visible { outline: 2px solid var(--chat-accent); outline-offset: 3px; }
+    .shop { width: min(calc(100% - 24px), 440px); max-height: 90dvh; padding: 0 18px 18px; border: 1px solid var(--chat-border); border-radius: 16px; background: #1c1c21; color: #fff; overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; }
+    .shop::-webkit-scrollbar { display: none; }
+    .shop[open] { animation: shop-in .22s ease-out both; }
+    @keyframes shop-in { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
+    .shop::backdrop { background: #000b; }
+    .shop-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -18px; padding: 14px 18px; border-bottom: 1px solid var(--chat-border); background: #1c1c21; }
+    .shop-header h2, .shop article p { margin: 0; }
+    .shop button { min-height: 44px; margin: 0; font-size: 13px; letter-spacing: normal; }
+    .shop-header button { width: auto; padding: 0 14px; }
+    .shop-tabs { display: flex; gap: 8px; margin: 16px 0; }
+    .shop-tabs button { transition: background-color .2s, border-color .2s; }
+    .shop [role="tabpanel"]:not([hidden]) { animation: enter .2s ease-out both; }
+    .shop article[data-purchased] { border-color: #746aba; }
+    .achievement {
+      position: absolute; z-index: 3; inset-inline: 12px; top: 92px;
+      display: grid; gap: 8px; color: #fff; pointer-events: none;
+    }
+    .shop-header .achievement { top: calc(100% + 6px); }
+    .unlock-card {
+      width: min(calc(100% - 32px), 420px); max-height: 90dvh; padding: clamp(20px, 7vw, 34px);
+      border: 1px solid #a595e8; border-radius: 20px; background: #211b36; color: #fff; text-align: center;
+      box-shadow: 0 18px 75px #000b; overflow-y: auto; scrollbar-width: none;
+    }
+    .unlock-card::-webkit-scrollbar { display: none; }
+    .unlock-card::backdrop { background: #05030ad9; }
+    .unlock-card[open] { animation: notice-pop .42s ease-out both; }
+    .unlock-card[open] > :not([hidden]) { animation: unlock-content-in .28s ease-out both; }
+    .unlock-card[open] h2 { animation-delay: .08s; }
+    .unlock-card[open] #unlock-value { animation-delay: .14s; }
+    .unlock-card[open] .unlock-flavor { animation-delay: .2s; }
+    .unlock-card[open] .unlock-actions { animation-delay: .28s; }
+    @keyframes unlock-content-in { from { opacity: 0; } to { opacity: 1; } }
+    .unlock-card h2 { margin: 8px 0; font-size: clamp(22px, 6vw, 32px); overflow-wrap: anywhere; }
+    .unlock-card p { margin: 8px 0; }
+    .unlock-card .unlock-kind { color: #d9c7ff; font-weight: 800; }
+    .unlock-card .unlock-flavor { position: relative; color: #d4cde2; font-style: italic; }
+    .unlock-flavor .flavor-layout { opacity: 0; }
+    .unlock-flavor .flavor-typing { position: absolute; inset: 0; }
+    .unlock-actions { display: flex; gap: 8px; margin-top: 18px; }
+    .unlock-actions button { min-height: 44px; margin: 0; border-radius: 8px; font-size: 14px; letter-spacing: normal; }
+    #dismiss-unlock { position: relative; overflow: hidden; background: #5146a1; color: #fff; }
+    #dismiss-unlock span { position: relative; }
+    #dismiss-unlock:disabled { background: #39314a; cursor: wait; }
+    #dismiss-unlock:disabled::before {
+      content: ""; position: absolute; inset: 0; background: #5146a1;
+      transform-origin: left; animation: fill-continue var(--continue-delay) linear both;
+    }
+    @keyframes fill-continue { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .achievement:empty { display: none; }
+    .achievement div {
+      padding: 10px 14px; border: 1px solid #65598f; border-inline-start: 4px solid #b9a5ff;
+      border-radius: 10px; background: #312850; box-shadow: 0 5px 16px #0007;
+      font-size: 14px; animation: enter .24s ease-out both;
+    }
+    .achievement strong { display: block; margin-bottom: 3px; color: #e6dfff; font-size: 11px; letter-spacing: .07em; text-transform: uppercase; }
+    .achievement button.notice-action {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center;
+      width: 100%; min-height: 58px; margin: 0; padding: 10px 14px;
+      border: 1px solid; border-radius: 12px; color: #fff; text-align: left;
+      font: inherit; overflow-wrap: anywhere; pointer-events: auto;
+    }
+    .achievement button.available { border-color: #657ee1; background: #263456; animation: notice-slide .28s ease-out both; }
+    .achievement button.unlocked { border-color: #d5a85c; background: #49334b; animation: notice-pop .42s ease-out both; }
+    .achievement .available strong { color: #c0ceff; }
+    .achievement .unlocked strong { color: #ffe1a1; }
+    .achievement button.notice-action:hover { filter: brightness(1.22); }
+    @keyframes notice-slide { from { opacity: 0; transform: translateX(18px); } to { opacity: 1; transform: none; } }
+    @keyframes notice-pop { 0% { opacity: 0; transform: scale(.9); } 65% { opacity: 1; transform: scale(1.025); } 100% { opacity: 1; transform: none; } }
+    .shop article { scroll-margin-top: 86px; }
+    .shop article:focus { outline: 2px solid var(--chat-accent); }
+    .shop-tabs button[aria-selected="false"], .shop button:disabled { background: var(--chat-panel); color: var(--chat-text-muted); border-color: var(--chat-border); }
+    .shop button:disabled { cursor: default; }
+    .shop article { display: grid; gap: 6px; padding: 12px; margin: 8px 0; border: 1px solid var(--chat-border); border-radius: 10px; background: var(--chat-panel); }
+    .shop article > button { margin-top: 6px; }
+    .item-title, .unlock-card h2 { font-family: ui-monospace, Consolas, monospace; line-height: 1.25; color: #e6e0ff; overflow-wrap: anywhere; }
+    .item-title { font-size: 18px; font-weight: 700; }
+    .code-keyword { color: #e5a5f4; }
+    .code-variable { color: #9dd9ff; }
+    .code-operator { color: #c4b8df; }
+    .code-number { color: #f9d477; }
+    #upgrades article p { font-size: 14px; }
+    .minion-summary { display: flex; align-items: center; gap: 12px; }
+    .minion-summary .shop-item-copy p { color: var(--chat-text-muted); font-size: 12px; }
+    .rate-highlight { color: #f5d36a; font-weight: 700; }
+    .shop-item-copy { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+    .minion-portraits { position: relative; display: flex; flex: none; gap: 4px; }
+    .minion-portrait { width: clamp(46px, 13vw, 62px); aspect-ratio: 1; border: 1px solid #6a618c; border-radius: 50%; background: #342d49 center / contain no-repeat; }
+    .minion-portrait.quadrant { background-image: url("assets/minion-portraits.png"); background-size: 200% 200%; }
+    .secret-label { display: none; }
+    [data-locked] .shop-item-copy, .shop article[data-locked] button { display: none; }
+    [data-locked] .secret-label { display: block; color: var(--chat-text-muted); }
+    [data-locked] .minion-portrait { filter: brightness(.23); }
+    [data-locked] .minion-portraits::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 30px; }
+    [data-locked].hide-preview .minion-portraits { display: none; }
+    .shop article.upgrade-item[data-locked] { display: none; }
+    .shop .next-upgrade { border-style: dashed; color: var(--chat-text-muted); font-size: 14px; }
+    .shop .next-upgrade[hidden] { display: none; }
+    .hub-card.document-unlocked { border-color: #9a8adf; color: #eee; }
+    .hub-card.document-unlocked strong { font-size: clamp(20px, 6vw, 30px); }
+    .document-view:not([hidden]) {
+      display: grid; grid-template-rows: auto 1fr; width: min(100%, 800px);
+      min-height: min(650px, 100svh); padding: 20px; background: #060606; color: #fff;
+    }
+    .document-view .document-back { justify-self: start; width: auto; margin: 0; padding: 0 16px; min-height: 44px; background: #202020; color: #fff; }
+    .document-stage { display: grid; justify-items: center; align-content: center; gap: 12px; min-width: 0; text-align: center; }
+    .document-credit { margin: 0; font-size: clamp(24px, 8vw, 58px); font-weight: 800; line-height: 1.1; text-transform: uppercase; letter-spacing: .06em; }
+    .document-play { width: auto; min-height: 48px; padding: 0 22px; }
+    .document-stage video { display: block; width: 100%; max-height: 74svh; background: #000; }
+    .document-stage video[hidden] { display: none; }
+    .js .logo, .js .access-copy, .js #access-form { opacity: 0; }
+    .js .logo.enter, .js .access-copy.enter, .js #access-form.enter { animation: enter .25s ease-out forwards; }
+    .access-copy { position: relative; }
+    .access-copy .typewriter-original { visibility: hidden; }
+    .access-copy .typewriter-visible { position: absolute; inset: 0; }
+    @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .feedback { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; pointer-events: none; opacity: 0; }
     .feedback::before { content: ""; position: absolute; inset: 0; }
     .feedback img { position: relative; display: block; width: min(95vw, 900px); max-height: 80svh; object-fit: contain; }
     .feedback.denied::before { background: radial-gradient(circle, #ed222244 10%, #ba0000bb 100%); box-shadow: inset 0 0 110px 35px #cf0000; }
     .feedback.granted::before { background: radial-gradient(circle, #19d36a22 10%, #02883c99 100%); box-shadow: inset 0 0 110px 20px #0c9b4d; }
-    .feedback.play { animation: flash .68s ease-out both; }
-    .feedback.play img { animation: pop .68s ease-out both; }
-    @keyframes flash { 0% { opacity: 0; } 18% { opacity: 1; } 45% { opacity: .9; } 100% { opacity: 0; } }
-    @keyframes pop { 0% { transform: scale(.55); opacity: 0; } 22% { transform: scale(1.05); opacity: 1; } 42% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+    .feedback img { display: none; }
+    .feedback.denied #denied-image, .feedback.granted #granted-image { display: block; }
+    .feedback.play { animation: flash 1.18s ease-out both; }
+    .feedback.play img { animation: pop 1.18s ease-out both; }
+    @keyframes flash { 0% { opacity: 0; } 10% { opacity: 1; } 68% { opacity: .9; } 100% { opacity: 0; } }
+    @keyframes pop { 0% { transform: scale(.55); opacity: 0; } 13% { transform: scale(1.05); opacity: 1; } 25% { transform: scale(1); opacity: 1; } 68% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
       .feedback.play, .feedback.play img { animation-duration: .1s; }
+      .js .logo.enter, .js .access-copy.enter, .js #access-form.enter { animation-duration: .01s; }
+      main.leaving, .hub.visible, .game-placeholder.visible { animation-duration: .01s; }
+      .tap-points { animation-name: fade-points; }
+      .chat-message { animation: none; }
+      .shop[open], .shop [role="tabpanel"]:not([hidden]), .achievement div { animation: none; }
+      .achievement button.notice-action, .unlock-card[open], .unlock-card[open] > :not([hidden]) { animation: none; }
+      .shop-tabs button { transition: none; }
     }
+    @keyframes fade-points { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%); opacity: 0; } }
     @media (max-width: 600px) {
       body { display: block; padding: 0; background: #111; }
       main { width: 100%; max-width: none; min-height: 100svh; padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); border: 0; box-shadow: none; }
       .logo { width: min(72vw, 280px); }
       .eyebrow { margin-top: 24px; }
       form { margin-top: 24px; }
+      .hub, .game-placeholder { width: 100%; min-height: 100svh; padding: max(20px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom)); }
+      .game-placeholder { height: 100dvh; min-height: 0; border: 0; border-radius: 0; }
+      .game-placeholder .chat-form { margin: 0; }
+      .document-view:not([hidden]) { min-height: 100svh; }
+      .hub-card { width: min(100%, 38svh, 300px); }
     }
   </style>
 </head>
 <body>
-  <main>
+  <main id="login">
     <img class="logo" src="assets/logo-v2.png" alt="Sello del Departamento de Futuros, Federal Bureau of Kojima">
-    <p class="eyebrow">ACCESO RESTRINGIDO / 001</p>
-    <h1>For Kojima fans eyes only</h1>
-    <p class="intro">Introduce la clave para conectarte al expediente.</p>
+    <p class="eyebrow access-copy">ACCESO RESTRINGIDO / 001</p>
+    <h1 class="access-copy">For Kojima fans eyes only</h1>
+    <p class="intro access-copy">Introduce la clave para conectarte al expediente.</p>
     <form id="access-form">
       <label for="access-code">Clave de acceso</label>
-      <input id="access-code" name="access-code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" required>
+      <input id="access-code" name="access-code" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" required>
       <button type="submit">CONECTAR</button>
     </form>
     <p id="message" role="status" aria-live="polite"></p>
-    <section id="unlocked" aria-label="Expediente desbloqueado">
-      <strong>CONEXIÓN ESTABLECIDA</strong>
-      <p>Expediente desbloqueado. La siguiente fase está en preparación.</p>
-    </section>
   </main>
-  <div class="feedback" id="feedback" aria-hidden="true"><img id="feedback-image" alt=""></div>
+  <section class="hub" id="hub" aria-label="Opciones del expediente" hidden>
+    <button class="hub-card" id="open-game" type="button" aria-label="Jugar a Tocar las pelotas a Oliver">
+      <img src="assets/game-cover.webp" alt="" width="720" height="959">
+    </button>
+    <button class="hub-card" id="document-card" type="button" disabled><strong aria-hidden="true">?</strong><span>Juega a «Tocar las pelotas a Oliver» para desbloquear el final secreto.</span></button>
+  </section>
+  <section class="document-view" id="document-view" aria-label="Documento clasificado" hidden>
+    <button class="document-back" id="back-from-document" type="button">← Volver</button>
+    <div class="document-stage">
+      <p class="document-credit" id="document-credit"></p>
+      <button class="document-play" id="play-document" type="button" hidden>▶ Reproducir</button>
+      <video id="document-video" controls playsinline preload="none" hidden></video>
+      <p id="document-status" role="status" hidden></p>
+    </div>
+  </section>
+  <section class="game-placeholder" id="game-placeholder" aria-label="Juego" hidden>
+    <header class="game-header">
+      <button class="header-icon" id="back-to-hub" type="button" aria-label="Volver al menú"><span class="back-arrow" aria-hidden="true"></span></button>
+      <div class="game-avatar">
+        <img class="mouth-closed" src="assets/clicker-face.webp" alt="">
+        <img class="mouth-open" src="assets/clicker-face-speaking.png" alt="">
+      </div>
+      <div><h2>Oliver</h2><p id="oliver-status">en una reunión</p></div>
+      <button class="header-icon" id="open-shop" type="button" aria-label="Abrir tienda. 0 notificaciones" aria-haspopup="dialog">
+        <span aria-hidden="true">🔔</span><span class="notification-count" id="notification-count" aria-hidden="true">0</span>
+      </button>
+    </header>
+    <div class="achievement" id="game-achievement" role="status"></div>
+    <div class="chat-log" id="chat-log" role="log" tabindex="0" aria-label="Conversación con Oliver"></div>
+    <form class="chat-form" id="chat-form">
+      <input id="chat-input" aria-label="Mensaje" value="oliver, tienes 5 minutos?" maxlength="280" required>
+      <button type="submit">Enviar</button>
+    </form>
+  </section>
+  <dialog class="shop" id="shop" aria-labelledby="shop-title">
+    <div class="shop-header">
+      <h2 id="shop-title">Tienda</h2>
+      <button id="close-shop" type="button">Cerrar</button>
+      <div class="achievement" id="shop-achievement" role="status"></div>
+    </div>
+    <p class="score"><output id="game-score" aria-live="off">0 notificaciones</output> <span id="points-per-tap">+1 por mensaje</span> · <span id="minion-rate" class="rate-highlight">+0</span> cada <span class="rate-highlight">0,5 s</span></p>
+    <div class="shop-tabs" role="tablist" aria-label="Categorías">
+      <button id="upgrade-tab" role="tab" type="button" aria-selected="true" aria-controls="upgrades">Mejoras</button>
+      <button id="minion-tab" role="tab" type="button" aria-selected="false" aria-controls="minions" tabindex="-1">Secuaces</button>
+    </div>
+    <div id="upgrades" role="tabpanel" aria-labelledby="upgrade-tab">
+      <article class="next-upgrade" id="next-upgrade" hidden></article>
+    </div>
+    <div id="minions" role="tabpanel" aria-labelledby="minion-tab" hidden></div>
+  </dialog>
+  <dialog class="unlock-card" id="unlock-card" aria-labelledby="unlock-name" aria-describedby="unlock-kind unlock-value">
+    <p class="unlock-kind" id="unlock-kind"></p>
+    <h2 id="unlock-name"></h2>
+    <p id="unlock-value"></p>
+    <p class="unlock-flavor" id="unlock-flavor" hidden></p>
+    <div class="unlock-actions">
+      <button id="dismiss-unlock" type="button"><span>Continuar</span></button>
+    </div>
+  </dialog>
+  <div class="feedback" id="feedback" aria-hidden="true">
+    <img id="denied-image" src="assets/access-denied.png" alt="">
+    <img id="granted-image" src="assets/access-granted.png" alt="">
+  </div>
   <script>
     const form = document.querySelector("#access-form");
     const input = document.querySelector("#access-code");
     const message = document.querySelector("#message");
-    const unlocked = document.querySelector("#unlocked");
+    const login = document.querySelector("#login");
+    const hub = document.querySelector("#hub");
+    const gamePlaceholder = document.querySelector("#game-placeholder");
     const feedback = document.querySelector("#feedback");
-    const feedbackImage = document.querySelector("#feedback-image");
+    const entranceCopy = [...document.querySelectorAll(".access-copy")];
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gameAvatar = document.querySelector(".game-avatar");
+    const scoreOutput = document.querySelector("#game-score");
+    const notificationCount = document.querySelector("#notification-count");
+    const pointsPerTap = document.querySelector("#points-per-tap");
+    const shop = document.querySelector("#shop");
+    const gameAchievement = document.querySelector("#game-achievement");
+    const shopAchievement = document.querySelector("#shop-achievement");
+    const announcedAvailability = new Set();
+    const unlockCard = document.querySelector("#unlock-card");
+    const continuePurchase = document.querySelector("#dismiss-unlock");
+    const purchaseContinueDelay = 2000;
+    let continueTimer;
+    let flavorTimer;
+    continuePurchase.style.setProperty("--continue-delay", `${purchaseContinueDelay}ms`);
+    let achievementTimer;
+    const minionRate = document.querySelector("#minion-rate");
+    const catalog = [
+      { id: "var-a", category: "upgrades", cost: 20, tapBonus: 1, name: "var a = 2", description: "+1 notificación por mensaje", flavor: "el código más útil y seguro escrito por este espécimen" },
+      { id: "days", category: "upgrades", cost: 100, tapBonus: 5, name: "const DAYS_TO_CERQUITA = 5", description: "+5 notificaciones por mensaje", flavor: "su mejor creación según los usuarios" },
+      { id: "week", category: "upgrades", cost: 250, tapBonus: 7, name: "const DAYS_IN_A_WEEK = 7", description: "+7 notificaciones por mensaje", flavor: "no vaya a ser que cambie el calendario" },
+      { id: "ten", category: "upgrades", cost: 500, tapBonus: 10, name: "const TEN = 10", description: "+10 notificaciones por mensaje", flavor: "magic number y esas cosas" },
+      { id: "minion-3", category: "minions", cost: 20, income: 2, name: "Joan", portraits: ["bottom left"], flavor: "*te adelanta a toda hostia*" },
+      { id: "carol", category: "minions", cost: 20, income: 2, name: "Carol", portraits: ["minion-carol.png"], flavor: "bueno, tampoco le queda mucho tampoco..." },
+      { id: "minion-2", category: "minions", cost: 60, income: 2, name: "Edu", portraits: ["top right"], flavor: "siempre le lian a la hora de comer" },
+      { id: "test-minion", category: "minions", cost: 150, income: 6, name: "Perlaco", portraits: ["top left"], flavor: "ahora tiene un poco mas de poder" },
+      { id: "minion-4", category: "minions", cost: 350, income: 10, name: "Javi", portraits: ["bottom right"], flavor: "ahora está petado" },
+      { id: "minion-5", category: "minions", cost: 750, income: 0, name: "Juanan y Isma", portraits: ["minion-duo-a.png", "minion-duo-b.png"], flavor: "como son personas racializadas, oliver les ignora", requires: "minion-4" },
+      { id: "niqui", category: "minions", cost: 3500, income: 5000, name: "Niqui", portraits: ["minion-niqui.png"], flavor: "Bill Gates literal", requires: "minion-5", hidePreview: true },
+      { id: "classified-document", category: "upgrades", cost: 100000, name: "Desbloquear documento clasificado", description: "Abre el último documento del expediente.", requires: "niqui" }
+    ];
+    const saveProgress = false;
+    const storageKey = "farewell-clicker";
+    let saved;
+    if (saveProgress) {
+      try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
+    }
+    let score = Number.isSafeInteger(saved?.score) && saved.score >= 0 ? saved.score : 0;
+    const owned = new Set(catalog.filter(({ id }) => Array.isArray(saved?.owned) && saved.owned.includes(id)).map(({ id }) => id));
+    let conversationState = "active";
+    const revealedUpgrades = new Set(Array.isArray(saved?.revealedUpgrades) ? saved.revealedUpgrades : []);
+    const nextUpgrade = document.querySelector("#next-upgrade");
+    let tapValue = 1;
+    let passiveIncome = 0;
+    const minionInterval = 500;
+    let activeMinions = [];
+    let nextMinionIndex = 0;
+    function renderItemTitle(element, name) {
+      const declaration = /^(const|var)(\s+)([\w$]+)(\s*=\s*)(\d+)$/.exec(name);
+      if (!declaration) {
+        element.textContent = name;
+        return;
+      }
+      const [, keyword, space, variable, operator, number] = declaration;
+      const tokens = [
+        [keyword, "keyword"], [space, ""], [variable, "variable"],
+        [operator, "operator"], [number, "number"]
+      ];
+      element.replaceChildren(...tokens.map(([value, kind]) => {
+        if (!kind) return value;
+        const token = document.createElement("span");
+        token.className = `code-${kind}`;
+        token.textContent = value;
+        return token;
+      }));
+    }
+
+    const shopItems = catalog.map(({ id, category, cost, name, description, portraits, income, requires, hidePreview }) => {
+      const item = document.createElement("article");
+      if (hidePreview) item.classList.add("hide-preview");
+      const isDocument = id === "classified-document";
+      if (category === "upgrades") item.classList.add("upgrade-item");
+      const button = document.createElement("button");
+      button.type = "button";
+      const title = document.createElement(category === "upgrades" && !isDocument ? "code" : "strong");
+      title.className = "item-title";
+      renderItemTitle(title, name);
+      const detail = document.createElement("p");
+      if (description) {
+        detail.textContent = description;
+      } else {
+        const amount = document.createElement("span");
+        amount.className = "rate-highlight";
+        amount.textContent = `+${income}`;
+        const interval = document.createElement("span");
+        interval.className = "rate-highlight";
+        interval.textContent = "0,5 s";
+        detail.append(amount, " notificaciones cada ", interval);
+      }
+      const copy = document.createElement("div");
+      copy.className = "shop-item-copy";
+      copy.append(title, detail);
+      if (portraits) {
+        const summary = document.createElement("div");
+        summary.className = "minion-summary";
+        const row = document.createElement("div");
+        row.className = "minion-portraits";
+        row.setAttribute("aria-hidden", "true");
+        portraits.forEach((portrait) => {
+          const tile = document.createElement("span");
+          tile.className = "minion-portrait";
+          if (portrait.endsWith(".png")) {
+            tile.style.backgroundImage = `url("assets/${portrait}")`;
+          } else {
+            tile.classList.add("quadrant");
+            tile.style.backgroundPosition = portrait;
+          }
+          row.append(tile);
+        });
+        summary.append(row, copy);
+        if (requires) {
+          const secret = document.createElement("strong");
+          secret.className = "secret-label";
+          secret.textContent = portraits.length > 1 ? "Secuaces secretos" : "Secuaz secreto";
+          summary.append(secret);
+        }
+        item.append(summary);
+      } else {
+        item.append(copy);
+      }
+      item.append(button);
+      if (category === "upgrades") nextUpgrade.before(item);
+      else document.getElementById(category).append(item);
+      button.addEventListener("click", () => {
+        if ((requires && !owned.has(requires)) || owned.has(id) || score < cost) return;
+        score -= cost;
+        owned.add(id);
+        const notices = [];
+        catalog.filter((entry) => entry.requires === id && entry.category === "minions").forEach((entry) => {
+          notices.push(["Secuaz disponible", entry.name, entry.id, "unlocked"]);
+        });
+        updateBonuses();
+        renderScore(notices);
+        if (isDocument) {
+          finishConversation();
+          return;
+        }
+        showPurchaseCard(id);
+        if (!reducedMotion) {
+          item.animate([
+            { transform: "scale(.98)", backgroundColor: "#53467e" },
+            { transform: "scale(1)", backgroundColor: "#24242a" }
+          ], { duration: 420, easing: "ease-out" });
+        }
+      });
+      return { item, button };
+    });
+    const tapSound = new Audio("assets/teams-notification.mp3");
+    tapSound.preload = "auto";
+    const tapQuotes = [
+      "5 minutos y entro perdona",
+      "gracias por hacer tu puto trabajo",
+      "mi bocata para llevar que tengo reunión",
+      "luego tengo la reunión de Liverpool",
+      "luego tengo la reunión de Kepler",
+      "sánchez me la ha vuelto a liar",
+      "niqui perro",
+      "cuelga de una puta vez edu vamos a comer",
+      "7 y media donde siempre putita",
+      "VIVA VOXXXXX",
+      "juanan estás despedido",
+      "kojima mi puto padre",
+      "*se cuelga una medallita*"
+    ];
+    const quoteCooldown = 4500;
+    let nextQuoteAt = 0;
+    let remainingQuotes = [];
+    let lastQuote;
+
+    const chatLog = document.querySelector("#chat-log");
+    const chatInput = document.querySelector("#chat-input");
+    const chatForm = document.querySelector("#chat-form");
+    const sendMessage = chatForm.querySelector("button");
+    const backToHub = document.querySelector("#back-to-hub");
+    const openShop = document.querySelector("#open-shop");
+    const outgoingMessages = [
+      chatInput.defaultValue,
+      "te meto en una call",
+      "te atraco un momento, metete en la reunión",
+      "se ha caido inbox",
+      "se ha caido futurama-api",
+      "se ha caido la decisor",
+      "se ha caido la base de datos",
+      "se ha caido permissions",
+      "se ha caido el expediente",
+      "has visto lo de sasel?",
+      "jordi ha subido NX hoy viernes a las 13:60",
+      "rubén no me contesta",
+      "no funciona el kibana",
+      "no funciona el grafana",
+      "se ha caido edison",
+      "dice inma que esto lo tenemos que hacer nosotros",
+      "una cosa, en el ticket este no se que me dicen: https://jira.viajeselcorteingles.es/FUTUROPS-72712",
+      "luego vas a tu casa?",
+      "has visto lo de sony?",
+      "has visto lo de kojima?",
+      "que pasa peñita",
+      "quien mierda es pep bernat????"
+    ];
+    let remainingOutgoing = outgoingMessages.slice(1);
+
+    function pickOutgoingMessage() {
+      const likepoChance = 2 / (outgoingMessages.length + 2);
+      if (Math.random() < likepoChance) return ":likepo:";
+      if (!remainingOutgoing.length) remainingOutgoing = [...outgoingMessages];
+      const index = Math.floor(Math.random() * remainingOutgoing.length);
+      return remainingOutgoing.splice(index, 1)[0];
+    }
+    const messageTime = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" });
+    let speakingTimer;
+
+    function addChatMessage(content, outgoing, sender) {
+      const message = document.createElement("article");
+      message.className = outgoing ? "chat-message outgoing" : "chat-message";
+      if (sender) {
+        const label = document.createElement("small");
+        label.textContent = sender;
+        message.append(label);
+      }
+      const body = document.createElement("p");
+      body.textContent = content;
+      const time = document.createElement("time");
+      const now = new Date();
+      time.dateTime = now.toISOString();
+      time.textContent = messageTime.format(now);
+      message.append(body, time);
+      chatLog.append(message);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    async function finishConversation() {
+      conversationState = "ending";
+      sendMessage.disabled = true;
+      chatInput.disabled = true;
+      chatInput.value = "";
+      backToHub.disabled = true;
+      openShop.disabled = true;
+      minionRate.textContent = "+0";
+      clearTimeout(achievementTimer);
+      gameAchievement.replaceChildren();
+      shopAchievement.replaceChildren();
+      shop.close();
+
+      addChatMessage("mira yo me piro", false);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      addChatMessage("plin", false);
+      gameAvatar.classList.add("offline");
+      document.querySelector("#oliver-status").textContent = "desconectado";
+      await new Promise((resolve) => setTimeout(resolve, 700));
+
+      const closingMessage = document.createElement("p");
+      closingMessage.className = "chat-ended";
+      closingMessage.textContent = "se ha finalizado esta conversación";
+      chatLog.append(closingMessage);
+      chatLog.scrollTop = chatLog.scrollHeight;
+
+      const finalMessages = [
+        "pero...",
+        "vas a hacer que nacho trabaje????",
+        "es un montón...",
+        `me dicen que se ha puesto a buscar trabajo de "GOAT en Mirar el Marca en la oficina'" en LinkedIn...`
+      ];
+      for (const finalMessage of finalMessages) {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        for (const character of finalMessage) {
+          chatInput.value += character;
+          chatInput.scrollLeft = chatInput.scrollWidth;
+          await new Promise((resolve) => setTimeout(resolve, 40));
+        }
+        await new Promise((resolve) => setTimeout(resolve, 350));
+        addChatMessage(finalMessage, true);
+        chatInput.value = "";
+        chatInput.scrollLeft = 0;
+      }
+      conversationState = "ended";
+      backToHub.disabled = false;
+      openShop.disabled = false;
+    }
+
+    function replyAsOliver() {
+      const now = performance.now();
+      if (now < nextQuoteAt || Math.random() >= .3) return;
+
+      if (!remainingQuotes.length) remainingQuotes = [...tapQuotes];
+      const choices = remainingQuotes.filter((quote) => quote !== lastQuote);
+      lastQuote = choices[Math.floor(Math.random() * choices.length)];
+      remainingQuotes = remainingQuotes.filter((quote) => quote !== lastQuote);
+      nextQuoteAt = now + quoteCooldown;
+
+      addChatMessage(lastQuote, false);
+      if (!reducedMotion) {
+        clearTimeout(speakingTimer);
+        gameAvatar.classList.add("speaking");
+        speakingTimer = setTimeout(() => gameAvatar.classList.remove("speaking"), 2400);
+      }
+    }
+
+    function playTapSound() {
+      tapSound.currentTime = 0;
+      tapSound.play().catch(() => {});
+    }
+
+    function updateBonuses() {
+      const purchases = catalog.filter(({ id }) => owned.has(id));
+      tapValue = purchases.reduce((total, { tapBonus }) => total + (tapBonus ?? 0), 1);
+      activeMinions = purchases.filter(({ income }) => income > 0);
+      passiveIncome = activeMinions.reduce((total, { income }) => total + income, 0);
+      pointsPerTap.textContent = `+${tapValue} por mensaje`;
+      minionRate.textContent = `+${conversationState === "active" ? passiveIncome : 0}`;
+      if (owned.has("classified-document")) {
+        const documentCard = document.querySelector("#document-card");
+        documentCard.disabled = false;
+        documentCard.classList.add("document-unlocked");
+        documentCard.querySelector("strong").textContent = "DOCUMENTO CLASIFICADO";
+        documentCard.querySelector("span").textContent = "ABRIR";
+      }
+    }
+
+    function openShopItem(id) {
+      const index = catalog.findIndex((entry) => entry.id === id);
+      const { item, button } = shopItems[index];
+      if (!shop.open) shop.showModal();
+      shopTabs.find((tab) => tab.getAttribute("aria-controls") === catalog[index].category).click();
+      clearTimeout(achievementTimer);
+      gameAchievement.replaceChildren();
+      shopAchievement.replaceChildren();
+      item.tabIndex = -1;
+      (button.disabled ? item : button).focus({ preventScroll: true });
+      item.scrollIntoView({ behavior: reducedMotion ? "instant" : "smooth", block: "start" });
+    }
+
+    function showAchievements(notices) {
+      const target = shop.open ? shopAchievement : gameAchievement;
+      clearTimeout(achievementTimer);
+      gameAchievement.replaceChildren();
+      shopAchievement.replaceChildren();
+      for (const [title, name, id, kind] of notices) {
+        const row = document.createElement(id ? "button" : "div");
+        const heading = document.createElement("strong");
+        heading.textContent = title;
+        if (id) {
+          const copy = document.createElement("span");
+          copy.append(heading, name);
+          const arrow = document.createElement("span");
+          arrow.textContent = "→";
+          arrow.setAttribute("aria-hidden", "true");
+          row.type = "button";
+          row.className = `notice-action ${kind}`;
+          row.append(copy, arrow);
+          row.addEventListener("click", () => openShopItem(id));
+        } else {
+          row.append(heading, name);
+        }
+        target.append(row);
+      }
+      achievementTimer = setTimeout(() => target.replaceChildren(), 5200);
+    }
+
+    function showPurchaseCard(id) {
+      const { name, description, income, flavor, category } = catalog.find((entry) => entry.id === id);
+      const title = category === "minions" ? "Secuaz contratado" : "Mejora comprada";
+      const value = description ?? `+${income.toLocaleString("es-ES")} notificaciones cada 0,5 s`;
+      showUnlockCard(title, name, value, flavor);
+    }
+
+    function showUnlockCard(title, name, value, flavor) {
+      unlockCard.querySelector("#unlock-kind").textContent = title;
+      renderItemTitle(unlockCard.querySelector("#unlock-name"), name);
+      unlockCard.querySelector("#unlock-value").textContent = value;
+      renderPurchaseFlavor(flavor);
+      continuePurchase.disabled = true;
+      unlockCard.showModal();
+      continueTimer = setTimeout(() => { continuePurchase.disabled = false; }, purchaseContinueDelay);
+    }
+
+    function renderPurchaseFlavor(flavor) {
+      clearInterval(flavorTimer);
+      const element = unlockCard.querySelector("#unlock-flavor");
+      const quote = flavor ? `«${flavor}»` : "";
+      element.hidden = !flavor;
+      element.textContent = quote;
+      if (!quote || reducedMotion) return;
+
+      const layout = document.createElement("span");
+      layout.className = "flavor-layout";
+      layout.textContent = quote;
+      const visible = document.createElement("span");
+      visible.className = "flavor-typing";
+      visible.setAttribute("aria-hidden", "true");
+      element.replaceChildren(layout, visible);
+      let length = 0;
+      flavorTimer = setInterval(() => {
+        visible.textContent = quote.slice(0, ++length);
+        if (length === quote.length) clearInterval(flavorTimer);
+      }, 28);
+    }
+
+    continuePurchase.addEventListener("click", () => unlockCard.close());
+    unlockCard.addEventListener("close", () => {
+      clearTimeout(continueTimer);
+      clearInterval(flavorTimer);
+    });
+
+    function renderScore(notices = []) {
+      let remainingForUpgrade;
+      shopItems.forEach(({ item, button }, index) => {
+        const { id, cost, requires, category, name } = catalog[index];
+        const purchased = owned.has(id);
+        const missingPrerequisite = Boolean(requires && !owned.has(requires));
+        if (category === "upgrades" && !missingPrerequisite && (purchased || score >= cost)) {
+          revealedUpgrades.add(id);
+        }
+        const locked = missingPrerequisite || (category === "upgrades" && !revealedUpgrades.has(id));
+        if (category === "upgrades" && locked && !missingPrerequisite) {
+          remainingForUpgrade ??= cost - score;
+        }
+        item.toggleAttribute("data-locked", locked);
+        item.toggleAttribute("data-purchased", purchased);
+        button.disabled = locked || purchased || score < cost;
+        button.textContent = purchased ? "Comprado" : `Comprar · ${cost.toLocaleString("es-ES")} notificaciones`;
+        if (!button.disabled && !gamePlaceholder.hidden && !announcedAvailability.has(id)) {
+          announcedAvailability.add(id);
+          if (!notices.some(([, , itemId]) => itemId === id)) {
+            notices.push([category === "minions" ? "Secuaz disponible" : "Mejora disponible", name, id, "available"]);
+          }
+        }
+      });
+      nextUpgrade.hidden = remainingForUpgrade === undefined;
+      if (!nextUpgrade.hidden) {
+        nextUpgrade.textContent = `Siguiente mejora en ${remainingForUpgrade.toLocaleString("es-ES")} ${remainingForUpgrade === 1 ? "notificación" : "notificaciones"}`;
+      }
+      if (notices.length) showAchievements(notices);
+      scoreOutput.value = `${score} ${score === 1 ? "notificación" : "notificaciones"}`;
+      notificationCount.textContent = score;
+      notificationCount.parentElement.setAttribute("aria-label", `Abrir tienda. ${scoreOutput.value}`);
+      if (saveProgress) {
+        try { localStorage.setItem(storageKey, JSON.stringify({ score, owned: [...owned], revealedUpgrades: [...revealedUpgrades] })); } catch {}
+      }
+    }
+    updateBonuses();
+    renderScore();
+    setInterval(() => {
+      if (!passiveIncome) return;
+      registerTap(passiveIncome, true);
+    }, minionInterval);
+
+    openShop.addEventListener("click", () => {
+      if (conversationState !== "ending") shop.showModal();
+    });
+    document.querySelector("#close-shop").addEventListener("click", () => shop.close());
+    const shopTabs = [...shop.querySelectorAll('[role="tab"]')];
+    shopTabs.forEach((tab, index) => {
+      tab.addEventListener("click", () => {
+        if (tab.getAttribute("aria-selected") === "true") return;
+        shopTabs.forEach((option) => {
+          const selected = option === tab;
+          option.setAttribute("aria-selected", selected);
+          option.tabIndex = selected ? 0 : -1;
+          document.getElementById(option.getAttribute("aria-controls")).hidden = !selected;
+        });
+        shop.scrollTop = 0;
+      });
+      tab.addEventListener("keydown", (event) => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const otherTab = shopTabs[1 - index];
+        otherTab.click();
+        otherTab.focus();
+      });
+    });
+
+    function registerTap(amount, fromMinion = false, allowReply = true) {
+      if (conversationState !== "active") return;
+      score += amount;
+      renderScore();
+      if (gamePlaceholder.hidden || document.hidden) return;
+      if (fromMinion) {
+        const index = nextMinionIndex % activeMinions.length;
+        addChatMessage(pickOutgoingMessage(), true, activeMinions[index].name);
+        nextMinionIndex = (index + 1) % activeMinions.length;
+      }
+      if (shop.open) return;
+
+      const bounds = notificationCount.getBoundingClientRect();
+      const points = document.createElement("span");
+      points.className = "tap-points";
+      points.setAttribute("aria-hidden", "true");
+      points.textContent = `+${amount}`;
+      points.style.left = `${bounds.left + bounds.width / 2}px`;
+      points.style.top = `${bounds.top + bounds.height / 2}px`;
+      points.addEventListener("animationend", () => points.remove(), { once: true });
+      document.body.append(points);
+      playTapSound();
+      if (allowReply) replyAsOliver();
+    }
+    chatForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (conversationState !== "active") return;
+      const content = chatInput.value.trim();
+      if (!content) return;
+      addChatMessage(content, true);
+      if (content.toLowerCase() === "yanina") {
+        registerTap(100_000, false, false);
+        const messages = [...outgoingMessages, ":likepo:"];
+        messages.forEach((text, index) => {
+          addChatMessage(text, true);
+          if (index < tapQuotes.length) addChatMessage(tapQuotes[index], false);
+        });
+        showUnlockCard("Desbloqueado", "NIQUI GUARRO", "+100.000 notificaciones");
+      } else {
+        registerTap(tapValue);
+      }
+      chatInput.value = pickOutgoingMessage();
+    });
+    function typeText(element) {
+      const content = element.textContent;
+      const original = document.createElement("span");
+      const visible = document.createElement("span");
+      original.className = "typewriter-original";
+      visible.className = "typewriter-visible";
+      original.textContent = content;
+      visible.setAttribute("aria-hidden", "true");
+      element.replaceChildren(original, visible);
+      element.classList.add("enter");
+      let index = 0;
+      const timer = setInterval(() => {
+        visible.textContent += content[index];
+        index++;
+        if (index === content.length) clearInterval(timer);
+      }, 24);
+    }
+    function showEntrance() {
+      document.querySelector(".logo").classList.add("enter");
+      if (reducedMotion) {
+        entranceCopy.forEach((element) => element.classList.add("enter"));
+        form.classList.add("enter");
+        return;
+      }
+      entranceCopy.forEach((element, index) => {
+        setTimeout(() => typeText(element), 100 + index * 180);
+      });
+      setTimeout(() => form.classList.add("enter"), 500);
+    }
+    showEntrance();
+    document.querySelector("#open-game").addEventListener("click", () => {
+      hub.hidden = true;
+      hub.classList.remove("visible");
+      gamePlaceholder.hidden = false;
+      gamePlaceholder.classList.add("visible");
+      renderScore();
+    });
+    backToHub.addEventListener("click", () => {
+      if (conversationState === "ending") return;
+      gamePlaceholder.hidden = true;
+      gamePlaceholder.classList.remove("visible");
+      hub.hidden = false;
+      hub.classList.add("visible");
+    });
+
+    const documentCard = document.querySelector("#document-card");
+    const documentView = document.querySelector("#document-view");
+    const documentCredit = document.querySelector("#document-credit");
+    const documentBack = document.querySelector("#back-from-document");
+    const documentPlay = document.querySelector("#play-document");
+    const documentVideo = document.querySelector("#document-video");
+    const documentStatus = document.querySelector("#document-status");
+    const documentCredits = [
+      "Niqui Productions presenta",
+      "Del creador de Tocar las pelotas a Oliver, Niqui",
+      "Creado por Niqui",
+      "Desarrollado por Niqui",
+      "Producido por Niqui",
+      "Dirigido por Niqui",
+      "Escrito por Niqui",
+      "Montado por Niqui",
+      "Supervisado por Niqui",
+      "Una producción de Niqui Productions"
+    ];
+    let creditAnimation;
+
+    documentCard.addEventListener("click", async () => {
+      if (!owned.has("classified-document") || conversationState === "ending") return;
+      hub.hidden = true;
+      hub.classList.remove("visible");
+      documentView.hidden = false;
+      documentPlay.hidden = true;
+      documentVideo.hidden = true;
+      documentStatus.hidden = true;
+      documentCredit.hidden = false;
+      documentBack.focus();
+      try {
+        for (const credit of documentCredits) {
+          documentCredit.textContent = credit;
+          creditAnimation = documentCredit.animate([
+            { opacity: reducedMotion ? 1 : 0 },
+            { opacity: 1, offset: .2 },
+            { opacity: 1, offset: .78 },
+            { opacity: reducedMotion ? 1 : 0 }
+          ], { duration: credit === documentCredits[1] ? 2300 : 1450, fill: "both" });
+          await creditAnimation.finished;
+          creditAnimation.cancel();
+        }
+      } catch (error) {
+        if (error.name === "AbortError") return;
+        throw error;
+      }
+      documentCredit.hidden = true;
+      documentPlay.hidden = false;
+    });
+
+    documentPlay.addEventListener("click", () => {
+      documentPlay.hidden = true;
+      documentVideo.hidden = false;
+      documentStatus.hidden = true;
+      if (!documentVideo.hasAttribute("src")) documentVideo.src = "../videos/document-preview.mp4";
+      documentVideo.play().catch(() => {});
+    });
+    documentVideo.addEventListener("error", () => {
+      documentStatus.textContent = "El vídeo provisional no está disponible.";
+      documentStatus.hidden = false;
+    });
+    documentBack.addEventListener("click", () => {
+      creditAnimation?.cancel();
+      documentVideo.pause();
+      if (documentVideo.readyState) documentVideo.currentTime = 0;
+      documentView.hidden = true;
+      hub.hidden = false;
+      hub.classList.add("visible");
+      documentCard.focus();
+    });
+
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      const valid = /^kojima\d{2}$/i.test(input.value.trim());
+      const valid = /^kojima.*\d+$/i.test(input.value.trim());
       feedback.className = "feedback";
-      feedbackImage.src = valid ? "assets/access-granted.png" : "assets/access-denied.png";
       void feedback.offsetWidth;
       feedback.classList.add(valid ? "granted" : "denied", "play");
-      message.textContent = valid ? "Identidad confirmada." : "Clave incorrecta. Pista: Kojima y dos dígitos.";
+      message.textContent = valid ? "Identidad confirmada." : "Clave incorrecta.";
       message.classList.toggle("success", valid);
-      unlocked.classList.toggle("visible", valid);
+      if (valid) {
+        form.querySelector("button").disabled = true;
+        setTimeout(() => {
+          login.classList.add("leaving");
+          setTimeout(() => {
+            login.hidden = true;
+            hub.hidden = false;
+            hub.classList.add("visible");
+          }, reducedMotion ? 10 : 280);
+        }, reducedMotion ? 100 : 1180);
+      }
     });
   </script>
 </body>
