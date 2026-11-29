@@ -50,10 +50,26 @@
     .envelope-lock { position: absolute; inset: 9% 12% 10%; display: grid; place-items: center; border-radius: 5px; background: #080604b8; }
     #document-card .envelope-lock span { color: #fff; font-size: clamp(14px, 5vw, 25px); font-weight: 800; letter-spacing: .14em; }
     .document-unlocked .envelope-lock { display: none; }
-    .document-unlocked:not(:disabled) .envelope-art { animation: envelope-float 3s ease-in-out infinite; }
-    @keyframes envelope-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+    .document-unlocked:not(:disabled) .envelope-art {
+      filter: drop-shadow(0 0 8px #f4d39c60);
+      animation: envelope-float 3s ease-in-out infinite;
+    }
+    @keyframes envelope-float {
+      0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 5px #f4d39c40); }
+      50% { transform: translateY(-5px); filter: drop-shadow(0 0 14px #f4d39c90); }
+    }
     #open-game { width: min(100%, 34svh, 300px); aspect-ratio: auto; min-height: 0; padding: 0; border: 0; border-radius: 8px; background: transparent; transition: transform .16s ease-out; }
-    #open-game img { display: block; width: 100%; height: auto; border-radius: inherit; }
+    #open-game img {
+      display: block; width: 100%; height: auto; border-radius: inherit;
+    }
+    .hub:not(:has(.document-unlocked)) #open-game img {
+      box-shadow: 0 0 14px 2px #f4d39c60;
+      animation: game-cover-glow 3s ease-in-out infinite;
+    }
+    @keyframes game-cover-glow {
+      0%, 100% { box-shadow: 0 0 10px 1px #f4d39c40; }
+      50% { box-shadow: 0 0 22px 4px #f4d39c90; transform: translateY(-4px) scale(1.02); }
+    }
     #open-game:active { transform: scale(.98); }
     #open-game:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
     #document-card .document-card-label { color: #ddd; line-height: 1.45; letter-spacing: normal; }
@@ -110,6 +126,14 @@
     .chat-form { display: flex; align-items: center; gap: 8px; margin: 0; padding: 8px; border: 1px solid var(--chat-border); border-radius: 10px; background: var(--chat-panel); }
     .chat-form input { flex: 1; min-width: 0; min-height: 44px; padding: 8px; border: 0; border-radius: 6px; background: #1c1c21; font-size: 16px; }
     .chat-form button { width: auto; min-height: 44px; margin: 0; padding: 0 12px; border-radius: 6px; background: var(--chat-button); color: #fff; font-size: 14px; letter-spacing: normal; }
+    button.action-highlight {
+      box-shadow: 0 0 10px 2px #a49bff80;
+      animation: action-glow 2s ease-in-out infinite alternate;
+    }
+    @keyframes action-glow {
+      from { box-shadow: 0 0 5px 1px #a49bff60; }
+      to { box-shadow: 0 0 14px 3px #a49bffb0; }
+    }
     .game-avatar .mouth-open { position: absolute; inset: 0; opacity: 0; }
     .game-avatar.speaking .mouth-open { animation: mouth-open .4s steps(1, end) infinite; }
     .game-avatar.speaking .mouth-closed { animation: mouth-closed .4s steps(1, end) infinite; }
@@ -267,6 +291,7 @@
       .achievement button.notice-action, .unlock-card[open], .unlock-card[open] > :not([hidden]) { animation: none; }
       .shop-tabs button { transition: none; }
       .document-unlocked:not(:disabled) .envelope-art { animation: none; }
+      .hub:not(:has(.document-unlocked)) #open-game img, button.action-highlight { animation: none; }
       .loading-ring { animation: none; }
     }
     @keyframes fade-points { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%); opacity: 0; } }
@@ -364,7 +389,7 @@
     <div class="chat-log" id="chat-log" role="log" tabindex="0" aria-label="Conversación con Oliver"></div>
     <form class="chat-form" id="chat-form">
       <input id="chat-input" aria-label="Mensaje" value="oliver, tienes 5 minutos?" maxlength="280" required>
-      <button type="submit">Enviar</button>
+      <button class="action-highlight" type="submit">Enviar</button>
     </form>
   </section>
   <dialog class="shop" id="shop" aria-labelledby="shop-title">
@@ -429,7 +454,7 @@
       { id: "week", category: "upgrades", cost: 250, tapBonus: 7, name: "const DAYS_IN_A_WEEK = 7", description: "+7 notificaciones por mensaje", flavor: "no vaya a ser que cambie el calendario" },
       { id: "ten", category: "upgrades", cost: 500, tapBonus: 10, name: "const TEN = 10", description: "+10 notificaciones por mensaje", flavor: "magic number y esas cosas" },
       { id: "minion-3", category: "minions", cost: 20, income: 2, name: "Joan", portraits: ["bottom left"], flavor: "*te adelanta a toda hostia*" },
-      { id: "carol", category: "minions", cost: 20, income: 2, name: "Carol", portraits: ["minion-carol.webp"], flavor: "bueno, tampoco le queda mucho tampoco..." },
+      { id: "carol", category: "minions", cost: 20, income: 2, name: "Carol", portraits: ["minion-carol.webp"], flavor: "bueno, tampoco le queda mucho..." },
       { id: "minion-2", category: "minions", cost: 60, income: 2, name: "Edu", portraits: ["top right"], flavor: "siempre le lian a la hora de comer" },
       { id: "test-minion", category: "minions", cost: 150, income: 6, name: "Perlaco", portraits: ["top left"], flavor: "ahora tiene un poco de poder" },
       { id: "minion-4", category: "minions", cost: 350, income: 10, name: "Javi", portraits: ["bottom right"], flavor: "se fue jota y tuvo que ponerse petado" },
@@ -572,7 +597,10 @@
       "VIVA VOXXXXX",
       "juanan estás despedido",
       "kojima mi puto padre",
-      "*se cuelga una medallita*"
+      "*se cuelga una medallita*",
+      "yo os he enseñado todo lo que sabéis",
+      "que pasa peñita",
+      "sabías que le he preparado un viaje sorpresa a yanina?"
     ];
     const quoteCooldown = 4500;
     let nextQuoteAt = 0;
@@ -606,7 +634,6 @@
       "luego vas a tu casa?",
       "has visto lo de sony?",
       "has visto lo de kojima?",
-      "que pasa peñita",
       "quien mierda es pep bernat????"
     ];
     let remainingOutgoing = outgoingMessages.slice(1);
@@ -689,6 +716,7 @@
       }
       conversationState = "ended";
       backToHub.disabled = false;
+      backToHub.classList.add("action-highlight");
       openShop.disabled = false;
     }
 
@@ -916,6 +944,7 @@
       if (conversationState !== "active") return;
       const content = chatInput.value.trim();
       if (!content) return;
+      sendMessage.classList.remove("action-highlight");
       addChatMessage(content, true);
       if (content.toLowerCase() === "yanina") {
         registerTap(100_000, false, false);
