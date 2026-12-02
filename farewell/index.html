@@ -544,7 +544,7 @@
     const continuePurchase = document.querySelector("#dismiss-unlock");
     const overloadCard = document.querySelector("#overload-card");
     const restartSystem = document.querySelector("#restart-system");
-    const overloadsEnabled = false;
+    const overloadsEnabled = true;
     const captchaCard = document.querySelector("#captcha-card");
     const captchaOpening = document.querySelector("#captcha-opening");
     const captchaTitle = document.querySelector("#captcha-title");
@@ -1034,7 +1034,7 @@
     document.addEventListener("visibilitychange", showOverloadIfDue);
 
     function showCaptchaIfDue() {
-      if (captchaPassed || totalNotifications < 10 || conversationState !== "active" ||
+      if (captchaPassed || totalNotifications < 1000 || conversationState !== "active" ||
           gamePlaceholder.hidden || document.hidden || shop.open || unlockCard.open || overloadCard.open || captchaCard.open) return;
       captchaCheckbox.checked = false;
       captchaCard.showModal();
