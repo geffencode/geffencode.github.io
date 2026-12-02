@@ -72,6 +72,12 @@
     }
     #open-game:active { transform: scale(.98); }
     #open-game:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+    .game-launch:not([hidden]) {
+      position: fixed; inset: 0; z-index: 8; display: grid; place-items: center;
+      overflow: hidden; pointer-events: none;
+    }
+    .game-launch img { grid-area: 1 / 1; display: block; width: var(--launch-width); height: auto; }
+    .game-launch-cover { border-radius: 8px; box-shadow: 0 12px 30px #0008; }
     #document-card .document-card-label { color: #ddd; line-height: 1.45; letter-spacing: normal; }
     #document-card:focus-visible { outline: 2px solid #f4d39c; outline-offset: 4px; }
     .hub-card:disabled { border-color: #555; color: #777; cursor: default; }
@@ -197,14 +203,22 @@
     .unlock-flavor .flavor-typing { position: absolute; inset: 0; }
     .unlock-actions { display: flex; gap: 8px; margin-top: 18px; }
     .unlock-actions button { min-height: 44px; margin: 0; border-radius: 8px; font-size: 14px; letter-spacing: normal; }
-    #dismiss-unlock { position: relative; overflow: hidden; background: #5146a1; color: #fff; }
-    #dismiss-unlock span { position: relative; }
+    #dismiss-unlock, #restart-system { position: relative; overflow: hidden; background: #5146a1; color: #fff; }
+    #dismiss-unlock span, #restart-system span { position: relative; }
     #dismiss-unlock:disabled { background: #39314a; cursor: wait; }
     #dismiss-unlock:disabled::before {
       content: ""; position: absolute; inset: 0; background: #5146a1;
       transform-origin: left; animation: fill-continue var(--continue-delay) linear both;
     }
     @keyframes fill-continue { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    #overload-card { border-color: #e48686; }
+    #overload-card::backdrop { background: #640b16a6; animation: overload-pulse 1.4s ease-in-out infinite alternate; }
+    @keyframes overload-pulse { to { background: #ad1828a6; } }
+    #restart-system { background: #39314a; touch-action: manipulation; }
+    #restart-system::before {
+      content: ""; position: absolute; inset: 0; background: #5146a1;
+      transform-origin: left; transform: scaleX(var(--restart-fill, 0));
+    }
     .achievement:empty { display: none; }
     .achievement div {
       padding: 10px 14px; border: 1px solid #65598f; border-inline-start: 4px solid #b9a5ff;
@@ -276,9 +290,54 @@
     .feedback.denied::before { background: radial-gradient(circle, #ed222244 10%, #ba0000bb 100%); box-shadow: inset 0 0 110px 35px #cf0000; }
     .feedback.granted::before { background: radial-gradient(circle, #19d36a22 10%, #02883c99 100%); box-shadow: inset 0 0 110px 20px #0c9b4d; }
     .feedback img { display: none; }
-    .feedback.denied #denied-image, .feedback.granted #granted-image { display: block; }
+    .feedback.denied:not(.captcha-denied) #denied-image,
+    .feedback.captcha-denied #captcha-denied-image, .feedback.granted #granted-image { display: block; }
     .feedback.play { animation: flash 1.18s ease-out both; }
     .feedback.play img { animation: pop 1.18s ease-out both; }
+    .captcha-card {
+      width: min(calc(100% - 32px), 440px); padding: 24px; border: 1px solid #aeb8c2;
+      border-radius: 0; background: #fff; color: #242424; font-family: Arial, sans-serif;
+      box-shadow: 0 16px 48px #0005;
+    }
+    .captcha-card::backdrop { background: #000a; }
+    .captcha-card[open], .captcha-card[open] h2 { animation: captcha-fade-in .25s ease-out backwards; }
+    .captcha-card[open] h2 { animation-delay: .06s; }
+    #captcha-check:not([hidden]) { animation: captcha-fade-in .25s .12s ease-out backwards; }
+    #captcha-challenge:not([hidden]) > * { animation: captcha-fade-in .24s ease-out backwards; }
+    #captcha-challenge:not([hidden]) > #captcha-question { animation-delay: .07s; }
+    #captcha-challenge:not([hidden]) > .captcha-answers { animation-delay: .14s; }
+    @keyframes captcha-fade-in { from { opacity: 0; } to { opacity: 1; } }
+    .captcha-card h2 { margin: 0 0 16px; font-size: 22px; }
+    .captcha-card label {
+      display: flex; align-items: center; gap: 14px; min-height: 76px; margin: 0; padding: 14px;
+      border: 1px solid #c8d0d8; border-inline-start: 4px solid #235db1;
+      background: #f5f7fa; color: #242424; font-size: 16px;
+      letter-spacing: normal; text-transform: none; cursor: pointer;
+    }
+    .captcha-card [hidden] { display: none; }
+    #captcha-opening:not([hidden]) { display: grid; place-items: center; min-height: 120px; }
+    #captcha-opening .captcha-spinner { position: static; width: 32px; height: 32px; }
+    .captcha-checkmark { position: relative; display: grid; place-items: center; flex: none; width: 32px; height: 32px; }
+    .captcha-card input { width: 28px; height: 28px; min-height: 0; margin: 0; accent-color: #235db1; cursor: inherit; }
+    #captcha-check[aria-busy="true"] { cursor: wait; }
+    #captcha-check[aria-busy="true"] input { animation: captcha-check-out .18s ease-in both; }
+    .captcha-spinner {
+      position: absolute; width: 26px; height: 26px; border: 3px solid #d5e0ef;
+      border-top-color: #235db1; border-radius: 50%; pointer-events: none;
+      animation: captcha-fade-in .15s .14s ease-out backwards, captcha-spin .7s linear infinite;
+    }
+    @keyframes captcha-check-out { to { opacity: 0; transform: scale(.65); } }
+    @keyframes captcha-spin { to { transform: rotate(1turn); } }
+    #captcha-question { margin: 14px 0; padding: 12px; background: #f0f5fc; color: #193e72; }
+    .captcha-card :is(input, button):focus-visible { outline: 2px solid #235db1; outline-offset: 2px; }
+    .captcha-answers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .captcha-answers button {
+      min-height: 44px; margin: 0; border: 1px solid #b9c9df; background: #eef4fc;
+      color: #193e72; font: 700 16px Arial, sans-serif; letter-spacing: normal;
+    }
+    .captcha-answers button:hover { background: #dceaff; }
+    #captcha-status { margin: 12px 0 0; color: #9c2020; }
+    #captcha-status:empty { margin: 0; }
     @keyframes flash { 0% { opacity: 0; } 10% { opacity: 1; } 68% { opacity: .9; } 100% { opacity: 0; } }
     @keyframes pop { 0% { transform: scale(.55); opacity: 0; } 13% { transform: scale(1.05); opacity: 1; } 25% { transform: scale(1); opacity: 1; } 68% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) {
@@ -293,6 +352,10 @@
       .document-unlocked:not(:disabled) .envelope-art { animation: none; }
       .hub:not(:has(.document-unlocked)) #open-game img, button.action-highlight { animation: none; }
       .loading-ring { animation: none; }
+      #overload-card::backdrop { animation: none; }
+      .captcha-card[open], .captcha-card[open] h2, #captcha-check:not([hidden]),
+      #captcha-challenge:not([hidden]) > *, #captcha-check[aria-busy="true"] input, .captcha-spinner { animation: none; }
+      #captcha-check[aria-busy="true"] input { opacity: 0; }
     }
     @keyframes fade-points { from { transform: translate(-50%, -50%); } to { transform: translate(-50%, -50%); opacity: 0; } }
     @media (max-width: 600px) {
@@ -418,8 +481,45 @@
       <button id="dismiss-unlock" type="button"><span>Continuar</span></button>
     </div>
   </dialog>
+  <dialog class="unlock-card" id="overload-card" aria-labelledby="overload-title" aria-describedby="overload-flavor overload-instructions">
+    <h2 id="overload-title">Sobrecarga del sistema</h2>
+    <p class="unlock-flavor" id="overload-flavor">Nos están inflando a llamadas de algún lado...</p>
+    <p id="overload-instructions">Pulsa rápido para llenar la barra y reactivar a los secuaces.</p>
+    <div class="unlock-actions">
+      <button id="restart-system" type="button"><span>Reiniciar</span></button>
+    </div>
+  </dialog>
+  <dialog class="captcha-card" id="captcha-card" aria-labelledby="captcha-title">
+    <div id="captcha-opening" role="status" aria-label="Cargando verificación">
+      <span class="captcha-spinner" aria-hidden="true"></span>
+    </div>
+    <h2 id="captcha-title" hidden>¿Eres un robot?</h2>
+    <label id="captcha-check" hidden>
+      <span class="captcha-checkmark">
+        <input type="checkbox" autocomplete="off">
+        <span class="captcha-spinner" aria-hidden="true" hidden></span>
+      </span>
+      <span id="captcha-check-label">No soy un robot</span>
+    </label>
+    <section id="captcha-challenge" hidden>
+      <p>Contesta a esta pregunta para continuar.</p>
+      <p id="captcha-question"><strong>¿Cuántos tickets reales ha creado Nacho en el proyecto FUTUROPS?</strong></p>
+      <div class="captcha-answers" role="group" aria-labelledby="captcha-question">
+        <button type="button">67</button>
+        <button type="button">33</button>
+        <button type="button">189</button>
+        <button type="button">5</button>
+      </div>
+      <p id="captcha-status" role="status"></p>
+    </section>
+  </dialog>
+  <div class="game-launch" id="game-launch" aria-hidden="true" hidden>
+    <img id="launch-disc" src="assets/game-disc.png" alt="" width="1254" height="1254" decoding="async">
+    <img class="game-launch-cover" src="assets/game-cover.webp" alt="" width="720" height="959" decoding="async">
+  </div>
   <div class="feedback" id="feedback" aria-hidden="true">
     <img id="denied-image" src="assets/access-denied.webp" alt="" decoding="async">
+    <img id="captcha-denied-image" src="assets/captcha-denied.png" alt="" decoding="async">
     <img id="granted-image" src="assets/access-granted.webp" alt="" decoding="async">
   </div>
   <script>
@@ -442,17 +542,37 @@
     const announcedAvailability = new Set();
     const unlockCard = document.querySelector("#unlock-card");
     const continuePurchase = document.querySelector("#dismiss-unlock");
+    const overloadCard = document.querySelector("#overload-card");
+    const restartSystem = document.querySelector("#restart-system");
+    const overloadsEnabled = false;
+    const captchaCard = document.querySelector("#captcha-card");
+    const captchaOpening = document.querySelector("#captcha-opening");
+    const captchaTitle = document.querySelector("#captcha-title");
+    const captchaCheck = document.querySelector("#captcha-check");
+    const captchaCheckbox = captchaCheck.querySelector("input");
+    const captchaChallenge = document.querySelector("#captcha-challenge");
+    const captchaStatus = document.querySelector("#captcha-status");
+    const captchaDeniedSound = new Audio("assets/captcha-denied.mp3");
+    captchaDeniedSound.preload = "auto";
+    let sentMessages = 0;
+    let overloadPending = false;
+    let overloadTimer;
+    let restartTimer;
+    let restartProgress = 0;
+    let restartUpdatedAt = 0;
     const purchaseContinueDelay = 2000;
     let continueTimer;
     let flavorTimer;
     continuePurchase.style.setProperty("--continue-delay", `${purchaseContinueDelay}ms`);
     let achievementTimer;
     const minionRate = document.querySelector("#minion-rate");
+    const overloadUpgrade = "prevent-overloads";
     const catalog = [
       { id: "var-a", category: "upgrades", cost: 20, tapBonus: 1, name: "var a = 2", description: "+1 notificación por mensaje", flavor: "el código más útil y seguro escrito por este espécimen" },
       { id: "days", category: "upgrades", cost: 100, tapBonus: 5, name: "const DAYS_TO_CERQUITA = 5", description: "+5 notificaciones por mensaje", flavor: "su mejor creación según los usuarios" },
       { id: "week", category: "upgrades", cost: 250, tapBonus: 7, name: "const DAYS_IN_A_WEEK = 7", description: "+7 notificaciones por mensaje", flavor: "no vaya a ser que cambie el calendario" },
       { id: "ten", category: "upgrades", cost: 500, tapBonus: 10, name: "const TEN = 10", description: "+10 notificaciones por mensaje", flavor: "magic number y esas cosas" },
+      { id: overloadUpgrade, category: "upgrades", cost: 50, name: "if (user.Id == 3900) return null;", description: "Evita sobrecargas del sistema.", flavor: "Si viene el usuario Pep Bernat, return null." },
       { id: "minion-3", category: "minions", cost: 20, income: 2, name: "Joan", portraits: ["bottom left"], flavor: "*te adelanta a toda hostia*" },
       { id: "carol", category: "minions", cost: 20, income: 2, name: "Carol", portraits: ["minion-carol.webp"], flavor: "bueno, tampoco le queda mucho..." },
       { id: "minion-2", category: "minions", cost: 60, income: 2, name: "Edu", portraits: ["top right"], flavor: "siempre le lian a la hora de comer" },
@@ -469,6 +589,8 @@
       try { saved = JSON.parse(localStorage.getItem(storageKey)); } catch {}
     }
     let score = Number.isSafeInteger(saved?.score) && saved.score >= 0 ? saved.score : 0;
+    let totalNotifications = Number.isSafeInteger(saved?.totalNotifications) ? Math.max(score, saved.totalNotifications) : score;
+    let captchaPassed = saved?.captchaPassed === true;
     const owned = new Set(catalog.filter(({ id }) => Array.isArray(saved?.owned) && saved.owned.includes(id)).map(({ id }) => id));
     let conversationState = "active";
     const revealedUpgrades = new Set(Array.isArray(saved?.revealedUpgrades) ? saved.revealedUpgrades : []);
@@ -480,15 +602,25 @@
     let nextMinionIndex = 0;
     function renderItemTitle(element, name) {
       const declaration = /^(const|var)(\s+)([\w$]+)(\s*=\s*)(\d+)$/.exec(name);
-      if (!declaration) {
+      const conditional = /^(if)(\s*\()([\w$.]+)(\s*==\s*)(\d+)(\)\s*)(return)(\s+)(null)(;)$/.exec(name);
+      let tokens;
+      if (declaration) {
+        const [, keyword, space, variable, operator, number] = declaration;
+        tokens = [
+          [keyword, "keyword"], [space, ""], [variable, "variable"],
+          [operator, "operator"], [number, "number"]
+        ];
+      } else if (conditional) {
+        const [, keyword, open, property, operator, number, close, returnKeyword, space, literal, end] = conditional;
+        tokens = [
+          [keyword, "keyword"], [open, ""], [property, "variable"], [operator, "operator"],
+          [number, "number"], [close, ""], [returnKeyword, "keyword"], [space, ""],
+          [literal, "keyword"], [end, ""]
+        ];
+      } else {
         element.textContent = name;
         return;
       }
-      const [, keyword, space, variable, operator, number] = declaration;
-      const tokens = [
-        [keyword, "keyword"], [space, ""], [variable, "variable"],
-        [operator, "operator"], [number, "number"]
-      ];
       element.replaceChildren(...tokens.map(([value, kind]) => {
         if (!kind) return value;
         const token = document.createElement("span");
@@ -559,9 +691,13 @@
       if (category === "upgrades") nextUpgrade.before(item);
       else document.getElementById(category).append(item);
       button.addEventListener("click", () => {
-        if ((requires && !owned.has(requires)) || owned.has(id) || score < cost) return;
+        if (button.disabled) return;
         score -= cost;
         owned.add(id);
+        if (id === overloadUpgrade) {
+          clearTimeout(overloadTimer);
+          overloadPending = false;
+        }
         const notices = [];
         catalog.filter((entry) => entry.requires === id && entry.category === "minions").forEach((entry) => {
           notices.push(["Secuaz disponible", entry.name, entry.id, "unlocked"]);
@@ -669,6 +805,7 @@
 
     async function finishConversation() {
       conversationState = "ending";
+      clearTimeout(overloadTimer);
       sendMessage.disabled = true;
       chatInput.disabled = true;
       chatInput.value = "";
@@ -749,7 +886,7 @@
       activeMinions = purchases.filter(({ income }) => income > 0);
       passiveIncome = activeMinions.reduce((total, { income }) => total + income, 0);
       pointsPerTap.textContent = `+${tapValue} por mensaje`;
-      minionRate.textContent = `+${conversationState === "active" ? passiveIncome : 0}`;
+      updateMinionRate();
       if (owned.has("classified-document")) {
         const documentCard = document.querySelector("#document-card");
         documentCard.disabled = false;
@@ -845,6 +982,100 @@
     unlockCard.addEventListener("close", () => {
       clearTimeout(continueTimer);
       clearInterval(flavorTimer);
+      showCaptchaIfDue();
+      showOverloadIfDue();
+    });
+
+    function updateMinionRate() {
+      minionRate.textContent = `+${conversationState === "active" && !overloadCard.open ? passiveIncome : 0}`;
+    }
+
+    function showOverloadIfDue() {
+      if (!overloadPending || owned.has(overloadUpgrade) || conversationState !== "active" ||
+          gamePlaceholder.hidden || document.hidden || shop.open || unlockCard.open || captchaCard.open) return;
+      overloadPending = false;
+      restartProgress = 0;
+      restartUpdatedAt = performance.now();
+      restartSystem.style.setProperty("--restart-fill", 0);
+      overloadCard.showModal();
+      updateMinionRate();
+      restartTimer = setInterval(updateRestartProgress, 50);
+    }
+
+    function updateRestartProgress(increase = 0) {
+      const now = performance.now();
+      restartProgress = Math.max(0, restartProgress - (now - restartUpdatedAt) * 0.00022) + increase;
+      restartUpdatedAt = now;
+      restartSystem.style.setProperty("--restart-fill", Math.min(1, restartProgress));
+    }
+
+    overloadCard.addEventListener("cancel", (event) => event.preventDefault());
+    restartSystem.addEventListener("keydown", (event) => {
+      if (event.repeat && (event.key === "Enter" || event.key === " ")) event.preventDefault();
+    });
+    restartSystem.addEventListener("click", () => {
+      updateRestartProgress(0.18);
+      if (restartProgress < 1) return;
+      clearInterval(restartTimer);
+      overloadCard.close();
+      updateMinionRate();
+      revealedUpgrades.add(overloadUpgrade);
+      renderScore();
+      const cooldown = 10000 + Math.random() * 10000;
+      overloadTimer = setTimeout(() => {
+        overloadPending = true;
+        showOverloadIfDue();
+      }, cooldown);
+      showCaptchaIfDue();
+    });
+    shop.addEventListener("close", showCaptchaIfDue);
+    shop.addEventListener("close", showOverloadIfDue);
+    document.addEventListener("visibilitychange", showCaptchaIfDue);
+    document.addEventListener("visibilitychange", showOverloadIfDue);
+
+    function showCaptchaIfDue() {
+      if (captchaPassed || totalNotifications < 10 || conversationState !== "active" ||
+          gamePlaceholder.hidden || document.hidden || shop.open || unlockCard.open || overloadCard.open || captchaCard.open) return;
+      captchaCheckbox.checked = false;
+      captchaCard.showModal();
+      setTimeout(() => {
+        captchaOpening.hidden = true;
+        captchaTitle.hidden = false;
+        captchaCheck.hidden = false;
+        captchaCheckbox.focus();
+      }, 1000);
+    }
+
+    captchaCard.addEventListener("cancel", (event) => event.preventDefault());
+    captchaCheckbox.addEventListener("change", () => {
+      if (!captchaCheckbox.checked) return;
+      captchaCheckbox.disabled = true;
+      captchaCheck.setAttribute("aria-busy", "true");
+      captchaCheck.querySelector(".captcha-spinner").hidden = false;
+      captchaCheck.querySelector("#captcha-check-label").textContent = "Verificando…";
+      setTimeout(() => {
+        captchaCheck.hidden = true;
+        captchaChallenge.hidden = false;
+        captchaChallenge.querySelector("button").focus();
+      }, 1000);
+    }, { once: true });
+    captchaChallenge.querySelectorAll("button").forEach((button) => {
+      button.addEventListener("click", () => {
+        if (button.textContent !== "5") {
+          captchaStatus.textContent = "Respuesta incorrecta. Inténtalo otra vez.";
+          captchaCard.append(feedback);
+          playFeedback(false, "captcha-denied");
+          captchaDeniedSound.currentTime = 0;
+          captchaDeniedSound.play().catch(() => {});
+          return;
+        }
+        captchaPassed = true;
+        document.body.append(feedback);
+        feedback.className = "feedback";
+        captchaCard.close();
+        renderScore();
+        showOverloadIfDue();
+      });
     });
 
     function renderScore(notices = []) {
@@ -852,7 +1083,8 @@
       shopItems.forEach(({ item, button }, index) => {
         const { id, cost, requires, category, name } = catalog[index];
         const purchased = owned.has(id);
-        const missingPrerequisite = Boolean(requires && !owned.has(requires));
+        const missingPrerequisite = Boolean(requires && !owned.has(requires)) ||
+          (id === overloadUpgrade && !purchased && !revealedUpgrades.has(id));
         if (category === "upgrades" && !missingPrerequisite && (purchased || score >= cost)) {
           revealedUpgrades.add(id);
         }
@@ -880,14 +1112,15 @@
       notificationCount.textContent = score;
       notificationCount.parentElement.setAttribute("aria-label", `Abrir tienda. ${scoreOutput.value}`);
       if (saveProgress) {
-        try { localStorage.setItem(storageKey, JSON.stringify({ score, owned: [...owned], revealedUpgrades: [...revealedUpgrades] })); } catch {}
+        try { localStorage.setItem(storageKey, JSON.stringify({ score, totalNotifications, captchaPassed, owned: [...owned], revealedUpgrades: [...revealedUpgrades] })); } catch {}
       }
     }
     updateBonuses();
     renderScore();
     setInterval(() => {
-      if (!passiveIncome) return;
+      if (!passiveIncome || overloadCard.open) return;
       registerTap(passiveIncome, true);
+      showCaptchaIfDue();
     }, minionInterval);
 
     openShop.addEventListener("click", () => {
@@ -918,8 +1151,9 @@
     function registerTap(amount, fromMinion = false, allowReply = true) {
       if (conversationState !== "active") return;
       score += amount;
+      totalNotifications += amount;
       renderScore();
-      if (gamePlaceholder.hidden || document.hidden) return;
+      if (gamePlaceholder.hidden || document.hidden || captchaCard.open) return;
       if (fromMinion) {
         const index = nextMinionIndex % activeMinions.length;
         addChatMessage(pickOutgoingMessage(), true, activeMinions[index].name);
@@ -958,6 +1192,11 @@
         registerTap(tapValue);
       }
       chatInput.value = pickOutgoingMessage();
+      showCaptchaIfDue();
+      if (overloadsEnabled && ++sentMessages === 20 && !owned.has(overloadUpgrade)) {
+        overloadPending = true;
+        showOverloadIfDue();
+      }
     });
     function typeText(element) {
       const content = element.textContent;
@@ -1015,12 +1254,91 @@
       showEntrance();
     }
     prepareLogin();
-    document.querySelector("#open-game").addEventListener("click", () => {
+    const openGame = document.querySelector("#open-game");
+    const gameLaunch = document.querySelector("#game-launch");
+    const launchDisc = document.querySelector("#launch-disc");
+    const launchCover = gameLaunch.querySelector(".game-launch-cover");
+    const discSpinSound = new Audio("assets/game-disc-spin.mp3");
+    discSpinSound.preload = "auto";
+
+    async function animateGameLaunch() {
+      if (reducedMotion || !launchDisc.animate) return;
+      try { await Promise.all([launchDisc.decode(), launchCover.decode()]); } catch { return; }
+
+      const bounds = openGame.querySelector("img").getBoundingClientRect();
+      gameLaunch.style.setProperty("--launch-width", `${bounds.width}px`);
+      gameLaunch.hidden = false;
+      const center = launchCover.getBoundingClientRect();
+      const start = `translate(${bounds.left - center.left}px, ${bounds.top - center.top}px)`;
+      const offset = bounds.width * .42;
+      const coverLeft = `translateX(${-offset}px)`;
+      const discRight = `translateX(${offset}px)`;
+      const animations = [];
+      let spinFrame;
+      const play = (element, frames, duration, easing = "ease-in-out") => {
+        const animation = element.animate(frames, { duration, easing, fill: "forwards" });
+        animations.push(animation);
+        return animation.finished;
+      };
+
+      openGame.style.visibility = "hidden";
+      launchDisc.style.visibility = "hidden";
+      try {
+        await Promise.all([
+          play(documentCard, [{ opacity: 1 }, { opacity: 0 }], 320),
+          play(launchCover, [{ transform: start }, { transform: "none" }], 520)
+        ]);
+        launchDisc.style.visibility = "";
+        await Promise.all([
+          play(launchCover, [{ transform: "none" }, { transform: coverLeft }], 700),
+          play(launchDisc, [{ transform: "none" }, { transform: discRight }], 700)
+        ]);
+        await Promise.all([
+          play(launchCover, [{ opacity: 1 }, { opacity: 0 }], 440),
+          play(launchDisc, [{ transform: discRight }, { transform: "translateX(0)" }], 440)
+        ]);
+        await new Promise((resolve) => setTimeout(resolve, 320));
+        const spinStartedAt = performance.now();
+        const spin = (now) => {
+          const seconds = (now - spinStartedAt) / 1000;
+          launchDisc.style.rotate = `${(0.65 + 0.85 * seconds) * seconds}turn`;
+          spinFrame = requestAnimationFrame(spin);
+        };
+        spinFrame = requestAnimationFrame(spin);
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        discSpinSound.currentTime = 0;
+        discSpinSound.play().catch(() => {});
+        await new Promise((resolve) => setTimeout(resolve, Math.max(0, 4500 - (performance.now() - spinStartedAt))));
+        await play(launchDisc, [
+          { transform: "scale(1)", opacity: 1 },
+          { transform: "scale(2.4)", opacity: 1, offset: .55 },
+          { transform: "scale(5)", opacity: 0 }
+        ], 750, "linear");
+      } finally {
+        cancelAnimationFrame(spinFrame);
+        launchDisc.style.rotate = "";
+        gameLaunch.hidden = true;
+        openGame.style.visibility = "";
+        launchDisc.style.visibility = "";
+        animations.forEach((animation) => animation.cancel());
+      }
+    }
+
+    openGame.addEventListener("click", async () => {
+      if (hub.inert) return;
+      hub.inert = true;
+      try {
+        await animateGameLaunch();
+      } finally {
+        hub.inert = false;
+      }
       hub.hidden = true;
       hub.classList.remove("visible");
       gamePlaceholder.hidden = false;
       gamePlaceholder.classList.add("visible");
       renderScore();
+      showCaptchaIfDue();
+      showOverloadIfDue();
     });
     backToHub.addEventListener("click", () => {
       if (conversationState === "ending") return;
@@ -1121,12 +1439,17 @@
       documentCard.focus();
     });
 
+    function playFeedback(valid, variant) {
+      feedback.className = "feedback";
+      if (variant) feedback.classList.add(variant);
+      void feedback.offsetWidth;
+      feedback.classList.add(valid ? "granted" : "denied", "play");
+    }
+
     form.addEventListener("submit", (event) => {
       event.preventDefault();
       const valid = /^kojima.*\d+$/i.test(input.value.trim());
-      feedback.className = "feedback";
-      void feedback.offsetWidth;
-      feedback.classList.add(valid ? "granted" : "denied", "play");
+      playFeedback(valid);
       message.textContent = valid ? "Identidad confirmada." : "Clave incorrecta.";
       message.classList.toggle("success", valid);
       if (valid) {
