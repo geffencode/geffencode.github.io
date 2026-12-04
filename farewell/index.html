@@ -119,8 +119,9 @@
     .notification-count { position: absolute; top: -6px; right: -6px; min-width: 20px; padding: 2px 5px; border-radius: 12px; background: #bd2739; color: #fff; text-align: center; font-size: 11px; font-variant-numeric: tabular-nums; }
     .score { padding: 12px; border: 1px solid var(--chat-border); border-radius: 12px; background: var(--chat-panel); color: var(--chat-text-muted); font-size: 13px; }
     .score output { display: block; color: #fff; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
-    .chat-log { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; overscroll-behavior-y: none; scrollbar-width: none; padding: 4px 2px; }
+    .chat-log { min-height: 0; overflow-y: auto; overflow-anchor: none; overscroll-behavior-y: none; scrollbar-width: none; padding: 4px 2px; }
     .chat-log::-webkit-scrollbar { display: none; }
+    .chat-entries { display: flex; flex-direction: column; gap: 10px; }
     .chat-message { flex: none; align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 12px 3px; background: var(--chat-panel); overflow-wrap: anywhere; font-size: 14px; animation: enter .2s ease-out both; }
     .chat-message.outgoing { align-self: flex-end; border-radius: 12px 12px 3px 12px; background: #373151; }
     .chat-message p { margin: 0; }
@@ -451,9 +452,11 @@
       </button>
     </header>
     <div class="achievement" id="game-achievement" role="status"></div>
-    <div class="chat-log" id="chat-log" role="log" tabindex="0" aria-label="Conversación con Oliver"></div>
+    <div class="chat-log" id="chat-log" role="log" tabindex="0" aria-label="Conversación con Oliver">
+      <div class="chat-entries" id="chat-entries"></div>
+    </div>
     <form class="chat-form" id="chat-form">
-      <input id="chat-input" aria-label="Mensaje" value="oliver, tienes 5 minutos?" maxlength="280" required>
+      <input id="chat-input" aria-label="Mensaje" value="oliver, tienes 5 minutos?" autocomplete="off" maxlength="280" required>
       <button class="action-highlight" type="submit">Enviar</button>
     </form>
   </section>
@@ -505,12 +508,12 @@
     </label>
     <section id="captcha-challenge" hidden>
       <p>Contesta a esta pregunta para continuar.</p>
-      <p id="captcha-question"><strong>¿Cuántos tickets reales ha creado Nacho en el proyecto FUTUROPS?</strong></p>
+      <p id="captcha-question"><strong>¿Cuántos tickets ha creado Nacho en el proyecto FUTUROPS?</strong></p>
       <div class="captcha-answers" role="group" aria-labelledby="captcha-question">
         <button type="button">67</button>
         <button type="button">33</button>
         <button type="button">189</button>
-        <button type="button">5</button>
+        <button type="button">7</button>
       </div>
       <p id="captcha-status" role="status"></p>
     </section>
@@ -752,6 +755,16 @@
     let lastQuote;
 
     const chatLog = document.querySelector("#chat-log");
+    const chatEntries = document.querySelector("#chat-entries");
+    let followChat = true;
+    let lastFollowedScrollTop;
+    chatLog.addEventListener("scroll", () => {
+      if (followChat && chatLog.scrollTop === lastFollowedScrollTop) return;
+      followChat = chatLog.scrollHeight - chatLog.scrollTop - chatLog.clientHeight <= 1;
+    });
+    const chatResizeObserver = new ResizeObserver(followLatestChatEntry);
+    chatResizeObserver.observe(chatEntries);
+    chatResizeObserver.observe(chatLog);
     const chatInput = document.querySelector("#chat-input");
     const chatForm = document.querySelector("#chat-form");
     const sendMessage = chatForm.querySelector("button");
@@ -802,7 +815,7 @@
 
     function pickManualMessage() {
       const now = performance.now();
-      if (now < nextImageSuggestionAt || Math.random() >= .08) return pickOutgoingMessage(remainingManual);
+      if (now < nextImageSuggestionAt || Math.random() >= .15) return pickOutgoingMessage(remainingManual);
       nextImageSuggestionAt = now + imageSuggestionCooldown;
       return imageSuggestions[Math.floor(Math.random() * imageSuggestions.length)];
     }
@@ -827,8 +840,18 @@
       time.dateTime = now.toISOString();
       time.textContent = messageTime.format(now);
       message.append(body, time);
-      chatLog.append(message);
+      appendChatEntry(message);
+    }
+
+    function appendChatEntry(entry) {
+      chatEntries.append(entry);
+      followLatestChatEntry();
+    }
+
+    function followLatestChatEntry() {
+      if (!followChat) return;
       chatLog.scrollTop = chatLog.scrollHeight;
+      lastFollowedScrollTop = chatLog.scrollTop;
     }
 
     async function finishConversation() {
@@ -857,8 +880,7 @@
       const closingMessage = document.createElement("p");
       closingMessage.className = "chat-ended";
       closingMessage.textContent = "se ha finalizado esta conversación";
-      chatLog.append(closingMessage);
-      chatLog.scrollTop = chatLog.scrollHeight;
+      appendChatEntry(closingMessage);
 
       const finalMessages = [
         "pero...",
@@ -1090,7 +1112,7 @@
     captchaChallenge.querySelectorAll("button").forEach((button) => {
       button.addEventListener("click", () => {
         if (captchaPassed) return;
-        if (button.textContent !== "5") {
+        if (button.textContent !== "7") {
           captchaStatus.textContent = "Respuesta incorrecta. Inténtalo otra vez.";
           captchaCard.append(feedback);
           playFeedback(false, "captcha-denied");
@@ -1371,6 +1393,7 @@
       hub.classList.remove("visible");
       gamePlaceholder.hidden = false;
       gamePlaceholder.classList.add("visible");
+      if (conversationState === "active" && !chatInput.value.trim()) chatInput.value = chatInput.defaultValue;
       renderScore();
       showCaptchaIfDue();
       showOverloadIfDue();
