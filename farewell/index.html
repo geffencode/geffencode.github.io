@@ -124,6 +124,8 @@
     .chat-message { flex: none; align-self: flex-start; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 12px 3px; background: var(--chat-panel); overflow-wrap: anywhere; font-size: 14px; animation: enter .2s ease-out both; }
     .chat-message.outgoing { align-self: flex-end; border-radius: 12px 12px 3px 12px; background: #373151; }
     .chat-message p { margin: 0; }
+    .chat-message img { display: block; width: auto; height: auto; max-width: 100%; max-height: 240px; border-radius: 6px; }
+    .chat-message img.chat-emoji { width: 28px; height: 28px; border-radius: 4px; }
     .chat-message small { color: var(--chat-text-muted); }
     .chat-message time { display: block; margin-top: 4px; color: var(--chat-text-muted); font-size: 11px; text-align: right; }
     .chat-ended { display: flex; flex: none; align-items: center; gap: 10px; margin: 10px 0; color: var(--chat-text-muted); font-size: 13px; text-align: center; }
@@ -514,12 +516,12 @@
     </section>
   </dialog>
   <div class="game-launch" id="game-launch" aria-hidden="true" hidden>
-    <img id="launch-disc" src="assets/game-disc.png" alt="" width="1254" height="1254" decoding="async">
+    <img id="launch-disc" src="assets/game-disc.webp" alt="" width="1254" height="1254" decoding="async">
     <img class="game-launch-cover" src="assets/game-cover.webp" alt="" width="720" height="959" decoding="async">
   </div>
   <div class="feedback" id="feedback" aria-hidden="true">
     <img id="denied-image" src="assets/access-denied.webp" alt="" decoding="async">
-    <img id="captcha-denied-image" src="assets/captcha-denied.png" alt="" decoding="async">
+    <img id="captcha-denied-image" src="assets/captcha-denied.webp" alt="" decoding="async">
     <img id="granted-image" src="assets/access-granted.webp" alt="" decoding="async">
   </div>
   <script>
@@ -573,8 +575,8 @@
       { id: "week", category: "upgrades", cost: 250, tapBonus: 7, name: "const DAYS_IN_A_WEEK = 7", description: "+7 notificaciones por mensaje", flavor: "no vaya a ser que cambie el calendario" },
       { id: "ten", category: "upgrades", cost: 500, tapBonus: 10, name: "const TEN = 10", description: "+10 notificaciones por mensaje", flavor: "magic number y esas cosas" },
       { id: overloadUpgrade, category: "upgrades", cost: 50, name: "if (user.Id == 3900) return null;", description: "Evita sobrecargas del sistema.", flavor: "Si viene el usuario Pep Bernat, return null." },
-      { id: "minion-3", category: "minions", cost: 20, income: 2, name: "Joan", portraits: ["bottom left"], flavor: "*te adelanta a toda hostia*" },
-      { id: "carol", category: "minions", cost: 20, income: 2, name: "Carol", portraits: ["minion-carol.webp"], flavor: "bueno, tampoco le queda mucho..." },
+      { id: "minion-3", category: "minions", cost: 30, income: 2, name: "Joan", portraits: ["bottom left"], flavor: "*te adelanta a toda hostia*" },
+      { id: "carol", category: "minions", cost: 45, income: 2, name: "Carol", portraits: ["minion-carol.webp"], flavor: "bueno, tampoco le queda mucho..." },
       { id: "minion-2", category: "minions", cost: 60, income: 2, name: "Edu", portraits: ["top right"], flavor: "siempre le lian a la hora de comer" },
       { id: "test-minion", category: "minions", cost: 150, income: 6, name: "Perlaco", portraits: ["top left"], flavor: "ahora tiene un poco de poder" },
       { id: "minion-4", category: "minions", cost: 350, income: 10, name: "Javi", portraits: ["bottom right"], flavor: "se fue jota y tuvo que ponerse petado" },
@@ -736,7 +738,13 @@
       "*se cuelga una medallita*",
       "yo os he enseñado todo lo que sabéis",
       "que pasa peñita",
-      "sabías que le he preparado un viaje sorpresa a yanina?"
+      "sabías que le he preparado un viaje sorpresa a yanina?",
+      "yo soy el padre de futurama",
+      "espera, que me han llamado para un tema",
+      "japón japón japón japón japón",
+      "pero que yo plin eh?",
+      "mira niqui, hazme caso, movemos este if y pum, nos quitamos todo el trabajo de una, facilito",
+      "buah, no veas la bronca que se ha llevado Random Randomez eh???"
     ];
     const quoteCooldown = 4500;
     let nextQuoteAt = 0;
@@ -772,19 +780,37 @@
       "has visto lo de kojima?",
       "quien mierda es pep bernat????"
     ];
-    let remainingOutgoing = outgoingMessages.slice(1);
+    const outgoingImages = new Map([
+      ["[Imagen: Di lo tuyo, Bart]", { src: "assets/chat-bart.webp", alt: "Di lo tuyo, Bart", width: 375, height: 281 }],
+      ["[Imagen: Perro de pie]", { src: reducedMotion ? "assets/chat-perro.webp" : "assets/chat-perro-animated.webp", alt: "Perro de pie sobre las patas traseras", width: 165, height: 294 }],
+      ["[Imagen: Sasel]", { src: reducedMotion ? "assets/chat-sasel.webp" : "assets/chat-sasel-animated.webp", alt: "Sasel", width: 220, height: 131 }],
+      ["[Imagen: Jiovani]", { src: reducedMotion ? "assets/chat-jiovani.webp" : "assets/chat-jiovani-animated.webp", alt: "Jiovani sentimental", width: 220, height: 283 }]
+    ]);
+    const imageSuggestions = [...outgoingImages.keys()];
+    const imageSuggestionCooldown = 15000;
+    let nextImageSuggestionAt = 0;
+    const remainingOutgoing = outgoingMessages.slice(1);
+    const remainingManual = outgoingMessages.slice(1);
 
-    function pickOutgoingMessage() {
+    function pickOutgoingMessage(remaining = remainingOutgoing) {
       const likepoChance = 2 / (outgoingMessages.length + 2);
       if (Math.random() < likepoChance) return ":likepo:";
-      if (!remainingOutgoing.length) remainingOutgoing = [...outgoingMessages];
-      const index = Math.floor(Math.random() * remainingOutgoing.length);
-      return remainingOutgoing.splice(index, 1)[0];
+      if (!remaining.length) remaining.push(...outgoingMessages);
+      const index = Math.floor(Math.random() * remaining.length);
+      return remaining.splice(index, 1)[0];
+    }
+
+    function pickManualMessage() {
+      const now = performance.now();
+      if (now < nextImageSuggestionAt || Math.random() >= .08) return pickOutgoingMessage(remainingManual);
+      nextImageSuggestionAt = now + imageSuggestionCooldown;
+      return imageSuggestions[Math.floor(Math.random() * imageSuggestions.length)];
     }
     const messageTime = new Intl.DateTimeFormat("es-ES", { hour: "2-digit", minute: "2-digit" });
     let speakingTimer;
 
-    function addChatMessage(content, outgoing, sender) {
+    function addChatMessage(content, outgoing, sender, image) {
+      const isLikepo = content === ":likepo:";
       const message = document.createElement("article");
       message.className = outgoing ? "chat-message outgoing" : "chat-message";
       if (sender) {
@@ -792,8 +818,10 @@
         label.textContent = sender;
         message.append(label);
       }
-      const body = document.createElement("p");
-      body.textContent = content;
+      const body = document.createElement(image || isLikepo ? "img" : "p");
+      if (isLikepo) Object.assign(body, { className: "chat-emoji", src: "assets/chat-likepo.webp", alt: ":likepo:" });
+      else if (image) Object.assign(body, image);
+      else body.textContent = content;
       const time = document.createElement("time");
       const now = new Date();
       time.dateTime = now.toISOString();
@@ -1061,6 +1089,7 @@
     }, { once: true });
     captchaChallenge.querySelectorAll("button").forEach((button) => {
       button.addEventListener("click", () => {
+        if (captchaPassed) return;
         if (button.textContent !== "5") {
           captchaStatus.textContent = "Respuesta incorrecta. Inténtalo otra vez.";
           captchaCard.append(feedback);
@@ -1070,11 +1099,17 @@
           return;
         }
         captchaPassed = true;
-        document.body.append(feedback);
-        feedback.className = "feedback";
-        captchaCard.close();
-        renderScore();
-        showOverloadIfDue();
+        captchaDeniedSound.pause();
+        captchaStatus.textContent = "";
+        captchaCard.append(feedback);
+        playFeedback(true);
+        setTimeout(() => {
+          document.body.append(feedback);
+          feedback.className = "feedback";
+          captchaCard.close();
+          renderScore();
+          showOverloadIfDue();
+        }, reducedMotion ? 100 : 1180);
       });
     });
 
@@ -1179,7 +1214,7 @@
       const content = chatInput.value.trim();
       if (!content) return;
       sendMessage.classList.remove("action-highlight");
-      addChatMessage(content, true);
+      addChatMessage(content, true, undefined, outgoingImages.get(content));
       if (content.toLowerCase() === "yanina") {
         registerTap(100_000, false, false);
         const messages = [...outgoingMessages, ":likepo:"];
@@ -1191,7 +1226,7 @@
       } else {
         registerTap(tapValue);
       }
-      chatInput.value = pickOutgoingMessage();
+      chatInput.value = pickManualMessage();
       showCaptchaIfDue();
       if (overloadsEnabled && ++sentMessages === 20 && !owned.has(overloadUpgrade)) {
         overloadPending = true;
